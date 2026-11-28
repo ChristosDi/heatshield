@@ -61,7 +61,7 @@
               </tr>
             {% empty %}
               <tr>
-                <td colspan="6" class="text-center py-5">
+                <td colspan="7" class="text-center py-5">
                   <h3 class="h6 text-muted">No cooling centres found</h3>
                   <p class="text-muted mb-0">Create a centre to see it listed here.</p>
                 </td>
@@ -106,6 +106,12 @@
                   <div class="fw-semibold">{{ centre.free_places }}</div>
                 </div>
               </div>
+            </div>
+
+            <!-- Centre actions -->
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a href="{% url 'cooling_centre_details' centre.id %}" class="btn btn-sm btn-outline-primary">View</a>
+              <a href="{% url 'cooling_centre_edit' centre.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
             </div>
           </div>
         </div>
