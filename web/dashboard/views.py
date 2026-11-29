@@ -543,10 +543,12 @@ def cooling_centre_create(request):
 
 
 def cooling_centre_details(request, centre_id):
-    """Display details of an individual cooling centre."""
+    """Display details of an individual cooling centre and its bookings."""
 
     centre = None
     error = None
+    bookings = []
+    bookings_error = None
 
     try:
         response = get(f"/api/centres/{centre_id}")
@@ -583,6 +585,40 @@ def cooling_centre_details(request, centre_id):
         )
         error = "The cooling centre service is currently unavailable."
 
+    # Retrieve bookings and their linked support requests.
+    if centre is not None and error is None:
+        try:
+            bookings_response = get(
+                "/api/bookings/",
+                params={"centre_id": centre_id},
+            )
+            bookings_response.raise_for_status()
+            bookings = bookings_response.json()
+
+            if bookings:
+                requests_response = get("/api/requests/")
+                requests_response.raise_for_status()
+                support_requests = requests_response.json()
+
+                requests_by_id = {
+                    item["id"]: item
+                    for item in support_requests
+                }
+
+                for booking in bookings:
+                    booking["support_request"] = requests_by_id.get(
+                        booking["request_id"]
+                    )
+
+        except requests.RequestException:
+            logger.warning(
+                "Could not retrieve bookings for cooling centre %s",
+                centre_id,
+                exc_info=True,
+            )
+            bookings = []
+            bookings_error = "Could not retrieve the bookings for this centre."
+
     return render(
         request,
         "dashboard/cooling_centres/details.html",
@@ -590,6 +626,8 @@ def cooling_centre_details(request, centre_id):
             "centre_id": centre_id,
             "centre": centre,
             "error": error,
+            "bookings": bookings,
+            "bookings_error": bookings_error,
         },
     )
 
