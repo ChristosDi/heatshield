@@ -10,6 +10,7 @@ How the tests work:
 Run from the api/ folder with: python -m pytest tests/test_ai_adapter_real.py
 """
 import dataclasses
+import http.client
 import io
 import json
 import urllib.error
@@ -19,6 +20,7 @@ import pytest
 
 from ai_adapter import AiUnavailable, RealAdapter, Suggestion
 from ai_adapter.prompt import CATEGORIES, PRIORITIES, RESPONSE_SCHEMA, SYSTEM_PROMPT
+from ai_adapter.real import REPLY_LIMIT
 
 FAKE_KEY = "test-key-not-real"
 DESCRIPTION = "My flat is too hot and I have nowhere cool to go this afternoon."
@@ -38,6 +40,12 @@ GOOD_ANSWER = {
 def service_reply(answer):
     """Wrap an answer the way a chat-completions service does: as text inside choices[0].message."""
     return {"choices": [{"message": {"role": "assistant", "content": json.dumps(answer)}}]}
+
+
+def reply_of_size(size):
+    """A good reply padded with spaces to exactly `size` bytes. Spaces are allowed in JSON, so it still reads fine."""
+    reply = json.dumps(service_reply(GOOD_ANSWER)).encode("utf-8")
+    return reply + b" " * (size - len(reply))
 
 
 class PretendService:
@@ -103,6 +111,20 @@ def test_the_key_is_sent_only_in_the_authorization_header(real_ai, service):
     assert FAKE_KEY not in service.request.data.decode("utf-8")
 
 
+def test_a_redirect_cannot_carry_the_key_to_another_server(real_ai, service):
+    """If the service ever answered "go to another address", urllib would copy normal headers onto the
+    new request, even to another server. The key must only ever go to the address in AI_BASE_URL."""
+    real_ai.suggest(DESCRIPTION)
+
+    # Build the request urllib would send next if the service redirected us (urlopen uses this same handler).
+    redirect = urllib.request.HTTPRedirectHandler()
+    next_request = redirect.redirect_request(
+        service.request, io.BytesIO(), 302, "Found", {}, "https://other-server.example.test/"
+    )
+
+    assert next_request.get_header("Authorization") is None
+
+
 def test_it_sends_only_the_model_the_instructions_and_the_description(real_ai, service):
     """Nothing else about the request or the resident is sent (data minimisation)."""
     real_ai.suggest(DESCRIPTION)
@@ -166,6 +188,15 @@ PROBLEMS = {
     "answer is missing a field": PretendService(
         reply=service_reply({key: value for key, value in GOOD_ANSWER.items() if key != "summary"})
     ),
+    "answer is a list, not an object": PretendService(reply=service_reply(["cooling_space", "high"])),
+    "medical_advice_flag is text, not true or false": PretendService(
+        reply=service_reply({**GOOD_ANSWER, "medical_advice_flag": "false"})
+    ),
+    "missing_info is text, not a list": PretendService(
+        reply=service_reply({**GOOD_ANSWER, "missing_info": "Which area does the resident live in?"})
+    ),
+    "reply is too large": PretendService(reply=reply_of_size(REPLY_LIMIT + 1)),
+    "reply is cut off part-way": PretendService(error=http.client.IncompleteRead(b'{"choices"')),
 }
 
 
@@ -180,6 +211,20 @@ def test_every_problem_becomes_ai_unavailable_without_showing_the_key(real_ai, m
     assert FAKE_KEY not in str(caught.value)
 
 
+@pytest.mark.parametrize("problem", PROBLEMS)
+def test_the_description_is_never_in_an_error_message(real_ai, monkeypatch, problem):
+    """Error messages end up in logs, and a description can hold personal details.
+    The number is from the mobile range on Ofcom's "numbers for drama" page, so it is fictional."""
+    monkeypatch.setattr(urllib.request, "urlopen", PROBLEMS[problem])
+    description = "Sam Taylor here, on 07700 900123. My flat is too hot."
+
+    with pytest.raises(AiUnavailable) as caught:
+        real_ai.suggest(description)
+
+    assert "Sam Taylor" not in str(caught.value)
+    assert "07700 900123" not in str(caught.value)
+
+
 @pytest.mark.parametrize(
     ("problem", "message"),
     [
@@ -187,6 +232,8 @@ def test_every_problem_becomes_ai_unavailable_without_showing_the_key(real_ai, m
         ("wrong key (401)", "HTTP 401"),
         ("too many requests (429)", "HTTP 429"),
         ("cannot be reached", "could not be reached"),
+        ("reply is too large", "too large"),
+        ("reply is cut off part-way", "cut off"),
     ],
 )
 def test_the_message_says_what_went_wrong(real_ai, monkeypatch, problem, message):
@@ -195,6 +242,15 @@ def test_the_message_says_what_went_wrong(real_ai, monkeypatch, problem, message
 
     with pytest.raises(AiUnavailable, match=message):
         real_ai.suggest(DESCRIPTION)
+
+
+def test_a_reply_exactly_at_the_size_limit_is_still_read(real_ai, service):
+    """The other side of the limit: the largest reply allowed still works."""
+    service.reply = reply_of_size(REPLY_LIMIT)
+
+    suggestion = real_ai.suggest(DESCRIPTION)
+
+    assert suggestion.source == "real"
 
 
 def test_the_key_is_not_shown_when_the_ai_is_printed(real_ai):
