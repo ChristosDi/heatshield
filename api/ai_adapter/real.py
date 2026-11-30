@@ -2,6 +2,7 @@
 
 The API key is kept in this object only. It is never put in an error message or a log.
 """
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -64,6 +65,8 @@ class RealAdapter:
             raise AiUnavailable(f"The AI service took longer than {TIME_LIMIT} seconds") from error
         except OSError as error:
             raise AiUnavailable("The AI service could not be reached") from error
+        except http.client.HTTPException as error:
+            raise AiUnavailable("The AI service's reply was cut off or broken") from error
 
         if len(reply) > REPLY_LIMIT:
             raise AiUnavailable(f"The AI service's reply was too large (over {REPLY_LIMIT // 1000} KB)")
