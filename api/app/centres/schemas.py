@@ -31,6 +31,11 @@ class CoolingCentreResponseSchema(Schema):
     location = fields.String()
     area_id = fields.Integer()
     free_places = fields.Integer(dump_only=True)
+    bookings = fields.Nested(
+        "BookingResponseSchema",
+        many=True,
+        dump_only=True
+    )
 
 
 class CoolingCentreFilterSchema(Schema):
