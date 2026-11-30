@@ -584,18 +584,12 @@ def cooling_centre_details(request, centre_id):
             exc_info=True,
         )
         error = "The cooling centre service is currently unavailable."
-
-    # Retrieve bookings and their linked support requests.
+    # Retrieve bookings included in the cooling centre response.
     if centre is not None and error is None:
-        try:
-            bookings_response = get(
-                "/api/bookings/",
-                params={"centre_id": centre_id},
-            )
-            bookings_response.raise_for_status()
-            bookings = bookings_response.json()
+        bookings = centre.get("bookings", [])
 
-            if bookings:
+        if bookings:
+            try:
                 requests_response = get("/api/requests/")
                 requests_response.raise_for_status()
                 support_requests = requests_response.json()
@@ -610,26 +604,35 @@ def cooling_centre_details(request, centre_id):
                         booking["request_id"]
                     )
 
-        except requests.RequestException:
-            logger.warning(
-                "Could not retrieve bookings for cooling centre %s",
-                centre_id,
-                exc_info=True,
-            )
-            bookings = []
-            bookings_error = "Could not retrieve the bookings for this centre."
+            except requests.RequestException:
+                logger.warning(
+                    "Could not retrieve linked support requests "
+                    "for cooling centre %s",
+                    centre_id,
+                    exc_info=True,
+                )
+                bookings_error = (
+                    "Could not retrieve the linked support request details."
+                )
+
+    booked_places = (
+        centre["capacity"] - centre["free_places"]
+        if centre is not None and error is None
+        else 0
+    )
 
     return render(
-        request,
-        "dashboard/cooling_centres/details.html",
-        {
-            "centre_id": centre_id,
-            "centre": centre,
-            "error": error,
-            "bookings": bookings,
-            "bookings_error": bookings_error,
-        },
-    )
+    request,
+    "dashboard/cooling_centres/details.html",
+    {
+        "centre_id": centre_id,
+        "centre": centre,
+        "error": error,
+        "bookings": bookings,
+        "bookings_error": bookings_error,
+        "booked_places": booked_places,
+    },
+)
 
 
 def cooling_centre_edit(request, centre_id):

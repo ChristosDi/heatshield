@@ -46,6 +46,9 @@
             <dt class="col-5 col-md-3">Capacity</dt>
             <dd class="col-7 col-md-9">{{ centre.capacity }}</dd>
 
+            <dt class="col-5 col-md-3">Booked places</dt>
+            <dd class="col-7 col-md-9">{{ booked_places }}</dd>
+
             <dt class="col-5 col-md-3">Available places</dt>
             <dd class="col-7 col-md-9">{{ centre.free_places }}</dd>
           </dl>
@@ -66,8 +69,9 @@
           <div class="alert alert-warning" role="alert">
             {{ bookings_error }}
           </div>
+        {% endif %}
 
-        {% elif bookings %}
+        {% if bookings %}
           <!-- Desktop bookings table -->
           <div class="card shadow-sm d-none d-md-block">
             <div class="table-responsive">
