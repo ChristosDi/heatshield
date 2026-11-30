@@ -187,6 +187,20 @@ def test_every_problem_becomes_ai_unavailable_without_showing_the_key(real_ai, m
     assert FAKE_KEY not in str(caught.value)
 
 
+@pytest.mark.parametrize("problem", PROBLEMS)
+def test_the_description_is_never_in_an_error_message(real_ai, monkeypatch, problem):
+    """Error messages end up in logs, and a description can hold personal details.
+    The number is from the mobile range on Ofcom's "numbers for drama" page, so it is fictional."""
+    monkeypatch.setattr(urllib.request, "urlopen", PROBLEMS[problem])
+    description = "Sam Taylor here, on 07700 900123. My flat is too hot."
+
+    with pytest.raises(AiUnavailable) as caught:
+        real_ai.suggest(description)
+
+    assert "Sam Taylor" not in str(caught.value)
+    assert "07700 900123" not in str(caught.value)
+
+
 @pytest.mark.parametrize(
     ("problem", "message"),
     [
