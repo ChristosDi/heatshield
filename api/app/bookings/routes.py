@@ -11,6 +11,7 @@ from .schemas import (
     BookingResponseSchema,
     BookingFilterSchema
 )
+from ..common.auth import authenticate_request
 
 blp = Blueprint(
     "bookings",
@@ -19,6 +20,9 @@ blp = Blueprint(
     description="Cooling-space booking management"
 )
 
+@blp.before_request
+def protect_blueprint():
+    authenticate_request()
 
 # GET ALL / CREATE
 @blp.route("/")

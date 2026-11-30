@@ -3,7 +3,7 @@ from flask_smorest import Blueprint, abort
 
 from . import service
 from .schemas import AreaCreateSchema, AreaOptionSchema, AreaResponseSchema
-
+from ..common.auth import authenticate_request
 
 blp = Blueprint(
     "areas",
@@ -12,6 +12,10 @@ blp = Blueprint(
     description="Operations for managing areas",
 )
 
+
+@blp.before_request
+def protect_blueprint():
+    authenticate_request()
 
 @blp.route("/")
 class AreaList(MethodView):

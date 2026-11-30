@@ -7,6 +7,8 @@ from .schemas import (
     WelfareVisitResponseSchema,
     WelfareVisitUpdateSchema,
 )
+from ..common.auth import require_authentication
+
 
 blp = Blueprint(
     "welfare_visits",
@@ -14,6 +16,10 @@ blp = Blueprint(
     url_prefix="/api/welfare-visits",
     description="Operations for scheduling and managing welfare visits"
 )
+
+@blp.before_request
+def auth():
+    return require_authentication()
 
 @blp.route("/")
 class WelfareVisitList(MethodView):

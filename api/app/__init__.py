@@ -13,6 +13,7 @@ from .residents.routes import blp as residents_blp
 from .seed import seed_centres
 from .volunteers.routes import blp as volunteers_blp
 from .welfare_visits.routes import blp as welfare_visits_blp
+from .audit.routes import blp as audit_blp
 
 
 def create_app(test_config=None):
@@ -54,6 +55,7 @@ def create_app(test_config=None):
     api.register_blueprint(residents_blp)
     api.register_blueprint(volunteers_blp)
     api.register_blueprint(welfare_visits_blp)
+    api.register_blueprint(audit_blp)
 
     # Register the fictional cooling-centre seed command.
     app.cli.add_command(seed_centres)

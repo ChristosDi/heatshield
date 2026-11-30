@@ -10,6 +10,7 @@ from .schemas import (
     RequestResponseSchema,
     RequestUpdateSchema,
 )
+from ..common.auth import require_authentication
 
 blp = Blueprint(
     "requests",
@@ -18,6 +19,9 @@ blp = Blueprint(
     description="Operations for managing support requests",
 )
 
+@blp.before_request
+def auth():
+    return require_authentication()
 
 # GET ALL / CREATE
 @blp.route("/")

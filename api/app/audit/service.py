@@ -9,7 +9,6 @@ def create_audit_entry(
     entity_type,
     entity_id,
     staff_username=None,
-    ai_gen=False
 ):
     entry = AuditEntry(
         action=action,
@@ -17,11 +16,10 @@ def create_audit_entry(
         entity_type=entity_type,
         entity_id=entity_id,
         staff_username=staff_username,
-        ai_gen=ai_gen
     )
 
     db.session.add(entry)
-    db.session.commit()
+    # db.session.commit()
 
     return entry
 

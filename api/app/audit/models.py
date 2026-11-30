@@ -20,14 +20,8 @@ class AuditEntry(db.Model):
     entity_type = db.Column(db.String(50), nullable=False)
     entity_id = db.Column(db.Integer, nullable=False)
 
-    # Foreign Key
+    # We will use usernames instead of user IDs as the users are managed by Django
     staff_username = db.Column(
         db.String(80),
         nullable=True
-    )
-    
-    ai_gen = db.Column(
-        db.Boolean(),
-        default=False,
-        nullable=False
     )

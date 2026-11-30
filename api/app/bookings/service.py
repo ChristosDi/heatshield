@@ -8,7 +8,8 @@ from ..extensions import db
 from ..requests.models import SupportRequest
 from .constants import ACTIVE_BOOKING_STATUSES
 from .models import Booking
-
+from ..audit import service as audit_service
+from ..audit.constants import AUDIT_ACTIONS
 
 
 class CentreAvailabilityError(Exception):
@@ -126,7 +127,14 @@ def create_booking(data):
     )
 
     db.session.add(booking)
-    db.session.commit()
+    # db.session.commit()
+    
+    db.session.flush()
+    
+    audit_service.create_audit_entry(
+        action=AUDIT_ACTIONS["CREATE"],
+        
+    )
 
     return booking
 
