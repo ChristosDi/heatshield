@@ -12,6 +12,10 @@ from .prompt import RESPONSE_SCHEMA, SYSTEM_PROMPT
 # Seconds to wait for an answer. If the AI is slower, staff carry on by hand.
 TIME_LIMIT = 10
 
+# The most of a reply we read, in bytes (100 KB). A real reply is about 1 KB, so anything bigger
+# is broken or hostile, and reading all of it could use up the server's memory.
+REPLY_LIMIT = 100_000
+
 
 class RealAdapter:
     """Sends a request description to the real AI service and checks its answer."""
@@ -52,13 +56,19 @@ class RealAdapter:
 
         try:
             with urllib.request.urlopen(request, timeout=TIME_LIMIT) as response:
-                return json.loads(response.read())
+                # One byte more than the limit, so we can tell when a reply is too large.
+                reply = response.read(REPLY_LIMIT + 1)
         except urllib.error.HTTPError as error:
             raise AiUnavailable(f"The AI service answered with HTTP {error.code}") from error
         except TimeoutError as error:
             raise AiUnavailable(f"The AI service took longer than {TIME_LIMIT} seconds") from error
         except OSError as error:
             raise AiUnavailable("The AI service could not be reached") from error
+
+        if len(reply) > REPLY_LIMIT:
+            raise AiUnavailable(f"The AI service's reply was too large (over {REPLY_LIMIT // 1000} KB)")
+        try:
+            return json.loads(reply)
         except ValueError as error:
             raise AiUnavailable("The AI service did not reply with JSON") from error
 
