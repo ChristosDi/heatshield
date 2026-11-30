@@ -1,6 +1,6 @@
 """Models: Cooling centre and Booking (ERD page 3)."""
 from ..extensions import db
-
+from ..bookings.constants import ACTIVE_BOOKING_STATUSES
 
 class CoolingCentre(db.Model):
     __tablename__ = "cooling_centres"
@@ -22,5 +22,5 @@ class CoolingCentre(db.Model):
     # Note: 'free_places', 'accessibility_features' are dashed ovals (calculated/not stored)
     @property
     def free_places(self):
-        booked = sum(1 for b in self.bookings if b.status in ["confirmed", "pending"])
+        booked = sum(1 for b in self.bookings if b.status in ACTIVE_BOOKING_STATUSES)
         return self.capacity - booked
