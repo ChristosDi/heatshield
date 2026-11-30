@@ -44,9 +44,11 @@ class RealAdapter:
         request = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
+        # urllib copies normal headers onto a redirect, even to another server. This kind stays behind.
+        request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
 
         try:
             with urllib.request.urlopen(request, timeout=TIME_LIMIT) as response:
