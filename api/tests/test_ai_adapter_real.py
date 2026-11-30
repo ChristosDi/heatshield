@@ -19,6 +19,7 @@ import pytest
 
 from ai_adapter import AiUnavailable, RealAdapter, Suggestion
 from ai_adapter.prompt import CATEGORIES, PRIORITIES, RESPONSE_SCHEMA, SYSTEM_PROMPT
+from ai_adapter.real import REPLY_LIMIT
 
 FAKE_KEY = "test-key-not-real"
 DESCRIPTION = "My flat is too hot and I have nowhere cool to go this afternoon."
@@ -38,6 +39,12 @@ GOOD_ANSWER = {
 def service_reply(answer):
     """Wrap an answer the way a chat-completions service does: as text inside choices[0].message."""
     return {"choices": [{"message": {"role": "assistant", "content": json.dumps(answer)}}]}
+
+
+def reply_of_size(size):
+    """A good reply padded with spaces to exactly `size` bytes. Spaces are allowed in JSON, so it still reads fine."""
+    reply = json.dumps(service_reply(GOOD_ANSWER)).encode("utf-8")
+    return reply + b" " * (size - len(reply))
 
 
 class PretendService:
@@ -116,7 +123,7 @@ def test_a_redirect_cannot_carry_the_key_to_another_server(real_ai, service):
 
     assert next_request.get_header("Authorization") is None
 
-    
+
 def test_it_sends_only_the_model_the_instructions_and_the_description(real_ai, service):
     """Nothing else about the request or the resident is sent (data minimisation)."""
     real_ai.suggest(DESCRIPTION)
@@ -187,6 +194,7 @@ PROBLEMS = {
     "missing_info is text, not a list": PretendService(
         reply=service_reply({**GOOD_ANSWER, "missing_info": "Which area does the resident live in?"})
     ),
+    "reply is too large": PretendService(reply=reply_of_size(REPLY_LIMIT + 1)),
 }
 
 
@@ -222,6 +230,7 @@ def test_the_description_is_never_in_an_error_message(real_ai, monkeypatch, prob
         ("wrong key (401)", "HTTP 401"),
         ("too many requests (429)", "HTTP 429"),
         ("cannot be reached", "could not be reached"),
+        ("reply is too large", "too large"),
     ],
 )
 def test_the_message_says_what_went_wrong(real_ai, monkeypatch, problem, message):
@@ -230,6 +239,15 @@ def test_the_message_says_what_went_wrong(real_ai, monkeypatch, problem, message
 
     with pytest.raises(AiUnavailable, match=message):
         real_ai.suggest(DESCRIPTION)
+
+
+def test_a_reply_exactly_at_the_size_limit_is_still_read(real_ai, service):
+    """The other side of the limit: the largest reply allowed still works."""
+    service.reply = reply_of_size(REPLY_LIMIT)
+
+    suggestion = real_ai.suggest(DESCRIPTION)
+
+    assert suggestion.source == "real"
 
 
 def test_the_key_is_not_shown_when_the_ai_is_printed(real_ai):
