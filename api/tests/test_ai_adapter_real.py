@@ -10,6 +10,7 @@ How the tests work:
 Run from the api/ folder with: python -m pytest tests/test_ai_adapter_real.py
 """
 import dataclasses
+import http.client
 import io
 import json
 import urllib.error
@@ -195,6 +196,7 @@ PROBLEMS = {
         reply=service_reply({**GOOD_ANSWER, "missing_info": "Which area does the resident live in?"})
     ),
     "reply is too large": PretendService(reply=reply_of_size(REPLY_LIMIT + 1)),
+    "reply is cut off part-way": PretendService(error=http.client.IncompleteRead(b'{"choices"')),
 }
 
 
@@ -231,6 +233,7 @@ def test_the_description_is_never_in_an_error_message(real_ai, monkeypatch, prob
         ("too many requests (429)", "HTTP 429"),
         ("cannot be reached", "could not be reached"),
         ("reply is too large", "too large"),
+        ("reply is cut off part-way", "cut off"),
     ],
 )
 def test_the_message_says_what_went_wrong(real_ai, monkeypatch, problem, message):
