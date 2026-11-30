@@ -166,6 +166,13 @@ PROBLEMS = {
     "answer is missing a field": PretendService(
         reply=service_reply({key: value for key, value in GOOD_ANSWER.items() if key != "summary"})
     ),
+    "answer is a list, not an object": PretendService(reply=service_reply(["cooling_space", "high"])),
+    "medical_advice_flag is text, not true or false": PretendService(
+        reply=service_reply({**GOOD_ANSWER, "medical_advice_flag": "false"})
+    ),
+    "missing_info is text, not a list": PretendService(
+        reply=service_reply({**GOOD_ANSWER, "missing_info": "Which area does the resident live in?"})
+    ),
 }
 
 
