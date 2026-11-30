@@ -103,6 +103,20 @@ def test_the_key_is_sent_only_in_the_authorization_header(real_ai, service):
     assert FAKE_KEY not in service.request.data.decode("utf-8")
 
 
+def test_a_redirect_cannot_carry_the_key_to_another_server(real_ai, service):
+    """If the service ever answered "go to another address", urllib would copy normal headers onto the
+    new request, even to another server. The key must only ever go to the address in AI_BASE_URL."""
+    real_ai.suggest(DESCRIPTION)
+
+    # Build the request urllib would send next if the service redirected us (urlopen uses this same handler).
+    redirect = urllib.request.HTTPRedirectHandler()
+    next_request = redirect.redirect_request(
+        service.request, io.BytesIO(), 302, "Found", {}, "https://other-server.example.test/"
+    )
+
+    assert next_request.get_header("Authorization") is None
+
+    
 def test_it_sends_only_the_model_the_instructions_and_the_description(real_ai, service):
     """Nothing else about the request or the resident is sent (data minimisation)."""
     real_ai.suggest(DESCRIPTION)
