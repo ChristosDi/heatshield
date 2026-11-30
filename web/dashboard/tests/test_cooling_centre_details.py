@@ -274,3 +274,190 @@ def test_bookings_remain_visible_when_requests_api_fails(
     assert b"Booking #1" in response.content
     assert b"Unavailable" in response.content
     assert b"No bookings found" not in response.content
+
+
+def test_update_linked_request_status(
+    signed_in_client, centre_data, monkeypatch
+):
+    """Verify that staff can update a linked support request's status."""
+
+    patch_calls = []
+
+    def fake_get(path, **kwargs):
+        assert path == "/api/centres/1"
+        return make_response(centre_data)
+
+    def fake_patch(path, **kwargs):
+        patch_calls.append({
+            "path": path,
+            "data": kwargs.get("json"),
+        })
+
+        return make_response({
+            "id": 10,
+            "status": "in_progress",
+        })
+
+    monkeypatch.setattr("dashboard.views.get", fake_get)
+    monkeypatch.setattr("dashboard.views.patch", fake_patch)
+
+    response = signed_in_client.post(
+        reverse(
+            "cooling_centre_update_request_status",
+            args=[1, 1],
+        ),
+        {"status": "in_progress"},
+    )
+
+    assert response.status_code == 302
+
+    assert response.url == reverse(
+        "cooling_centre_details",
+        args=[1],
+    )
+
+    assert patch_calls == [
+        {
+            "path": "/api/requests/id/10",
+            "data": {"status": "in_progress"},
+        }
+    ]
+
+
+def test_invalid_request_status(signed_in_client, monkeypatch):
+    """Verify that invalid request statuses are rejected."""
+
+    def unexpected_api_call(*args, **kwargs):
+        pytest.fail("The API should not be called for an invalid status.")
+
+    monkeypatch.setattr("dashboard.views.get", unexpected_api_call)
+    monkeypatch.setattr("dashboard.views.patch", unexpected_api_call)
+
+    response = signed_in_client.post(
+        reverse(
+            "cooling_centre_update_request_status",
+            args=[1, 1],
+        ),
+        {"status": "invalid_status"},
+    )
+
+    assert response.status_code == 302
+
+    assert response.url == reverse(
+        "cooling_centre_details",
+        args=[1],
+    )
+
+    messages = list(response.wsgi_request._messages)
+
+    assert any(
+        str(message) == "Please select a valid request status."
+        for message in messages
+    )
+
+
+def test_booking_not_linked_to_centre(
+    signed_in_client, centre_data, monkeypatch
+):
+    """Verify that unrelated bookings cannot be used to update requests."""
+
+    def fake_get(path, **kwargs):
+        assert path == "/api/centres/1"
+        return make_response(centre_data)
+
+    def unexpected_patch(*args, **kwargs):
+        pytest.fail("An unrelated booking must not trigger a PATCH request.")
+
+    monkeypatch.setattr("dashboard.views.get", fake_get)
+    monkeypatch.setattr("dashboard.views.patch", unexpected_patch)
+
+    response = signed_in_client.post(
+        reverse(
+            "cooling_centre_update_request_status",
+            args=[1, 999],
+        ),
+        {"status": "in_progress"},
+    )
+
+    assert response.status_code == 302
+
+    assert response.url == reverse(
+        "cooling_centre_details",
+        args=[1],
+    )
+
+    messages = list(response.wsgi_request._messages)
+
+    assert any(
+        str(message) == "This booking does not belong to the cooling centre."
+        for message in messages
+    )
+
+
+def test_request_status_update_api_failure(
+    signed_in_client, centre_data, monkeypatch
+):
+    """Verify that staff are notified when a status update fails."""
+
+    def fake_get(path, **kwargs):
+        assert path == "/api/centres/1"
+        return make_response(centre_data)
+
+    def fake_patch(path, **kwargs):
+        assert path == "/api/requests/id/10"
+
+        return make_response(
+            {"message": "Internal server error"},
+            status_code=500,
+        )
+
+    monkeypatch.setattr("dashboard.views.get", fake_get)
+    monkeypatch.setattr("dashboard.views.patch", fake_patch)
+
+    response = signed_in_client.post(
+        reverse(
+            "cooling_centre_update_request_status",
+            args=[1, 1],
+        ),
+        {"status": "in_progress"},
+    )
+
+    assert response.status_code == 302
+
+    assert response.url == reverse(
+        "cooling_centre_details",
+        args=[1],
+    )
+
+    messages = list(response.wsgi_request._messages)
+
+    assert any(
+        str(message) == "The support request status could not be updated."
+        for message in messages
+    )
+
+    assert not any(
+        message.level_tag == "success"
+        for message in messages
+    )
+
+
+def test_status_update_requires_post(
+    signed_in_client, monkeypatch
+):
+    """Verify that GET requests cannot update request statuses."""
+
+    def unexpected_api_call(*args, **kwargs):
+        pytest.fail("GET must not trigger a status update.")
+
+    monkeypatch.setattr("dashboard.views.get", unexpected_api_call)
+    monkeypatch.setattr("dashboard.views.patch", unexpected_api_call)
+
+    response = signed_in_client.get(
+        reverse(
+            "cooling_centre_update_request_status",
+            args=[1, 1],
+        ),
+    )
+
+    assert response.status_code == 405
