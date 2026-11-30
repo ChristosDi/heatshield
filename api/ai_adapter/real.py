@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 from .base import AiConfigError, AiUnavailable, parse_suggestion
-from .prompt import RESPONSE_SCHEMA, SYSTEM_PROMPT
+from .prompt import RESPONSE_SCHEMA, SYSTEM_PROMPT, mark_description
 
 # Seconds to wait for an answer. If the AI is slower, staff carry on by hand.
 TIME_LIMIT = 10
@@ -42,7 +42,7 @@ class RealAdapter:
             "model": self.model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": description},
+                {"role": "user", "content": mark_description(description)},
             ],
             "response_format": {"type": "json_schema", "json_schema": RESPONSE_SCHEMA},
         }
