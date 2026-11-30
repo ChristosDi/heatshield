@@ -274,4 +274,3 @@ def test_bookings_remain_visible_when_requests_api_fails(
     assert b"Booking #1" in response.content
     assert b"Unavailable" in response.content
     assert b"No bookings found" not in response.content
-    
