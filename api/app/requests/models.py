@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 from ..extensions import db
+from .constants import STATUSES
 
 
 def utc_now():
@@ -42,7 +43,7 @@ class SupportRequest(db.Model):
     # so it should NOT be a database column. It should be a @property instead.
     @property
     def waiting_time(self):
-        if self.status == "resolved":
+        if self.status == STATUSES["completed"] or self.status == STATUSES["rejected"]:
             return None
 
         # SQLite strips timezones, so we must ensure both are aware
