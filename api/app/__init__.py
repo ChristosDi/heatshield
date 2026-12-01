@@ -2,6 +2,7 @@
 from flask import Flask
 
 from .areas.routes import blp as areas_blp
+from .audit.routes import blp as audit_blp
 from .bookings.routes import blp as bookings_blp
 from .centres.routes import blp as centres_blp
 from .common.errors import register_error_handlers
@@ -13,7 +14,6 @@ from .residents.routes import blp as residents_blp
 from .seed import seed_centres
 from .volunteers.routes import blp as volunteers_blp
 from .welfare_visits.routes import blp as welfare_visits_blp
-from .audit.routes import blp as audit_blp
 
 
 def create_app(test_config=None):

@@ -1,6 +1,7 @@
 """Schemas: shape audit entries as JSON."""
 from marshmallow import Schema, fields, validate
-from .constants import ENTITY_TYPES, AUDIT_ACTIONS
+
+from .constants import AUDIT_ACTIONS, ENTITY_TYPES
 
 
 class AuditEntryResponseSchema(Schema):
@@ -11,7 +12,6 @@ class AuditEntryResponseSchema(Schema):
     entity_type = fields.String()
     entity_id = fields.Integer()
     staff_username = fields.String(allow_none=True)
-    ai_gen = fields.Boolean()
 
 
 class AuditEntryCreateSchema(Schema):

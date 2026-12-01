@@ -1,21 +1,21 @@
 """Audit rules: record who did what and when. Every feature that changes data calls this."""
 from ..extensions import db
+from .constants import AuditAction, EntityType
 from .models import AuditEntry
 
 
 def create_audit_entry(
-    action,
-    details,
-    entity_type,
-    entity_id,
-    staff_username=None,
+    action: AuditAction,
+    details: str,
+    entity_type: EntityType,
+    entity_id: int,
 ):
     entry = AuditEntry(
         action=action,
         details=details,
         entity_type=entity_type,
         entity_id=entity_id,
-        staff_username=staff_username,
+        # staff_username=staff_username,
     )
 
     db.session.add(entry)

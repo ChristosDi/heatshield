@@ -1,9 +1,9 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
+from ..common.auth import authenticate_request
 from . import service
 from .schemas import AreaCreateSchema, AreaOptionSchema, AreaResponseSchema
-from ..common.auth import authenticate_request
 
 blp = Blueprint(
     "areas",

@@ -3,13 +3,7 @@
 from functools import wraps
 
 import jwt
-
-from flask import (
-    request,
-    jsonify,
-    g,
-    current_app
-)
+from flask import current_app, g, jsonify, request
 
 
 def authenticate_request():
@@ -34,7 +28,8 @@ def authenticate_request():
             token,
             current_app.config["API_JWT_SECRET"],
             algorithms=["HS256"],
-            issuer="heatshield-django"
+            issuer="heatshield-django",
+            options={"require": ["exp", "iss"]}
         )
 
         user_id = payload.get("user_id")

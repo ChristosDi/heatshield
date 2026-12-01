@@ -1,3 +1,5 @@
+from enum import StrEnum
+
 ENTITY_TYPES = {
     "COOLING_CENTRE": "cooling_centre",
     "SUPPORT_REQUEST": "support_request",
@@ -5,42 +7,99 @@ ENTITY_TYPES = {
     "SUGGESTION_RULE": "suggestion_rule",
     "ESCALATION": "escalation",
     "STAFF_USER": "staff_user",
-    "AUDIT_ENTRY": "audit_entry"
+    "AUDIT_ENTRY": "audit_entry",
+    "AREA": "area",
 }
 
 AUDIT_ACTIONS = {
     # Support requests
-    "CREATE": "create",
-    "UPDATE": "update",
-    "STATUS_CHANGE": "status_change",
-    "PRIORITY_CHANGE": "priority_change",
-    "CATEGORY_CHANGE": "category_change",
-    "ASSIGN_AREA": "assign_area",
-    "RESOLVE": "resolve",
-    "REOPEN": "reopen",
+    "REQUEST_CREATE": "request.create",
+    "REQUEST_UPDATE": "request.update",
+    "REQUEST_STATUS": "request.status",
+    "REQUEST_PRIORITY": "request.priority",
+    "REQUEST_CATEGORY": "request.category",
+    "REQUEST_AREA": "request.area",
+    "REQUEST_RESOLVE": "request.resolve",
+    "REQUEST_REOPEN": "request.reopen",
+    # Cooling centres
+    "CENTRE_CAPACITY": "centre.capacity",
+    "CENTRE_CLOSE": "centre.close",
+    "CENTRE_REOPEN": "centre.reopen",
+    # Bookings
+    "BOOKING_CREATE": "booking.create",
+    "BOOKING_CANCEL": "booking.cancel",
+    "BOOKING_APPROVE": "booking.approve",
+    "BOOKING_REJECT": "booking.reject",
+    "BOOKING_REASSIGN": "booking.reassign",
+    "BOOKING_FLAG_AFFECTED": "booking.flag_affected",
+    # Area
+    "AREA_CREATE": "area.create",
+    "AREA_UPDATE": "area.update",
+    "AREA_DELETE": "area.delete",
+    # AI suggestions
+    "AI_GENERATE": "ai.generate",
+    "AI_APPROVE": "ai.approve",
+    "AI_REJECT": "ai.reject",
+    "AI_EDIT": "ai.edit",
+    "AI_OVERRIDE": "ai.override",
+    # Security
+    "AUTH_LOGIN": "auth.login",
+    "AUTH_LOGOUT": "auth.logout",
+    "AUTH_DENIED": "auth.denied",
+}
+
+
+class EntityType(StrEnum):
+    AREA = "area"
+    BOOKING = "booking"
+    COOLING_CENTRE = "cooling_centre"
+    SUPPORT_REQUEST = "support_request"
+    AI_SUGGESTION = "ai_suggestion"
+    SUGGESTION_RULE = "suggestion_rule"
+    ESCALATION = "escalation"
+    STAFF_USER = "staff_user"
+    AUDIT_ENTRY = "audit_entry"
+
+
+class AuditAction(StrEnum):
+    AREA_CREATE = "area.create"
+    AREA_UPDATE = "area.update"
+    AREA_DELETE = "area.delete"
+    # Support requests
+    REQUEST_CREATE = "request.create"
+    REQUEST_UPDATE = "request.update"
+    REQUEST_STATUS = "request.status"
+    REQUEST_PRIORITY = "request.priority"
+    REQUEST_CATEGORY = "request.category"
+    REQUEST_AREA = "request.area"
+    REQUEST_RESOLVE = "request.resolve"
+    REQUEST_REOPEN = "request.reopen"
+    REQUEST_DELETE = "request.delete"
 
     # Cooling centres
-    "CAPACITY_CHANGE": "capacity_change",
-    "CLOSE": "close",
-    "REOPEN_CENTRE": "reopen",
+    CENTRE_CAPACITY = "centre.capacity"
+    CENTRE_CLOSE = "centre.close"
+    CENTRE_REOPEN = "centre.reopen"
+    CENTRE_CREATE = "centre.create"
 
     # Bookings
-    "CREATE": "create",
-    "CANCEL": "cancel",
-    "APPROVE": "approve",
-    "REJECT": "reject",
-    "REASSIGN": "reassign",
-    "FLAG_AFFECTED": "flag_affected",
+    BOOKING_CREATE = "booking.create"
+    BOOKING_CANCEL = "booking.cancel"
+    BOOKING_APPROVE = "booking.approve"
+    BOOKING_REJECT = "booking.reject"
+    BOOKING_REASSIGN = "booking.reassign"
+    BOOKING_FLAG_AFFECTED = "booking.flag_affected"
+    BOOKING_STATUS = "booking.status"
+    BOOKING_DELETE = "booking.delete"
 
-    # AI
-    "AI_SUGGESTION_GENERATED": "ai_suggestion_generated",
-    "AI_SUGGESTION_APPROVED": "ai_suggestion_approved",
-    "AI_SUGGESTION_REJECTED": "ai_suggestion_rejected",
-    "AI_SUGGESTION_EDITED": "ai_suggestion_edited",
-    "AI_SUGGESTION_OVERRIDDEN": "ai_suggestion_overridden",
+    # AI suggestions
+    AI_GENERATE = "ai.generate"
+    AI_APPROVE = "ai.approve"
+    AI_REJECT = "ai.reject"
+    AI_EDIT = "ai.edit"
+    AI_OVERRIDE = "ai.override"
 
     # Security
-    "LOGIN": "login",
-    "LOGOUT": "logout",
-    "ACCESS_DENIED": "access_denied"
-}
+    AUTH_LOGIN = "auth.login"
+    AUTH_LOGOUT = "auth.logout"
+    AUTH_DENIED = "auth.denied"

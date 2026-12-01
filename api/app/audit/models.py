@@ -1,7 +1,9 @@
 """Model: Audit entry (ERD page 4)."""
 
+from datetime import UTC, datetime
+
 from ..extensions import db
-from datetime import datetime, timezone
+
 
 class AuditEntry(db.Model):
     __tablename__ = "audit_entries"
@@ -12,7 +14,7 @@ class AuditEntry(db.Model):
     occurred_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc)
+        default=lambda: datetime.now(UTC)
     )
     details = db.Column(db.Text, nullable=False)
 

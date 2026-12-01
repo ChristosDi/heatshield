@@ -1,9 +1,9 @@
-"""Centre and booking routes: read the input, call the service, return JSON. No business rules here."""
+"""Centre routes: handle HTTP input/output and call the service."""
+
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
-from ..extensions import db
-from .models import CoolingCentre
+from . import service
 from .schemas import (
     CoolingCentreCreateSchema,
     CoolingCentreFilterSchema,
@@ -25,23 +25,12 @@ class CoolingCentreList(MethodView):
     @blp.arguments(CoolingCentreFilterSchema, location="query")
     @blp.response(200, CoolingCentreResponseSchema(many=True))
     def get(self, filters):
-        query = CoolingCentre.query
-
-        if filters.get("area_id") is not None:
-            query = query.filter_by(area_id=filters["area_id"])
-
-        if filters.get("status"):
-            query = query.filter_by(status=filters["status"])
-
-        return query.order_by(CoolingCentre.name.asc()).all()
+        return service.get_cooling_centres(filters)
 
     @blp.arguments(CoolingCentreCreateSchema)
     @blp.response(201, CoolingCentreResponseSchema)
     def post(self, data):
-        centre = CoolingCentre(**data)
-        db.session.add(centre)
-        db.session.commit()
-        return centre
+        return service.create_cooling_centre(data)
 
 
 @blp.route("/<int:centre_id>")
@@ -49,7 +38,7 @@ class CoolingCentreDetail(MethodView):
 
     @blp.response(200, CoolingCentreResponseSchema)
     def get(self, centre_id):
-        centre = db.session.get(CoolingCentre, centre_id)
+        centre = service.get_cooling_centre(centre_id)
 
         if centre is None:
             abort(404, message="Cooling centre not found")
@@ -59,13 +48,9 @@ class CoolingCentreDetail(MethodView):
     @blp.arguments(CoolingCentreUpdateSchema)
     @blp.response(200, CoolingCentreResponseSchema)
     def patch(self, data, centre_id):
-        centre = db.session.get(CoolingCentre, centre_id)
+        centre = service.get_cooling_centre(centre_id)
 
         if centre is None:
             abort(404, message="Cooling centre not found")
 
-        for field, value in data.items():
-            setattr(centre, field, value)
-
-        db.session.commit()
-        return centre
+        return service.update_cooling_centre(centre, data)

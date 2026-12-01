@@ -4,14 +4,14 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
+from ..common.auth import authenticate_request
 from . import service
 from .schemas import (
     BookingCreateSchema,
-    BookingUpdateSchema,
+    BookingFilterSchema,
     BookingResponseSchema,
-    BookingFilterSchema
+    BookingUpdateSchema,
 )
-from ..common.auth import authenticate_request
 
 blp = Blueprint(
     "bookings",
