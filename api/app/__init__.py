@@ -2,7 +2,6 @@
 from flask import Flask
 
 from .areas.routes import blp as areas_blp
-from .audit.routes import blp as audit_blp
 from .bookings.routes import blp as bookings_blp
 from .centres.routes import blp as centres_blp
 from .common.errors import register_error_handlers
@@ -55,7 +54,6 @@ def create_app(test_config=None):
     api.register_blueprint(residents_blp)
     api.register_blueprint(volunteers_blp)
     api.register_blueprint(welfare_visits_blp)
-    api.register_blueprint(audit_blp)
 
     # Register the fictional cooling-centre seed command.
     app.cli.add_command(seed_centres)
