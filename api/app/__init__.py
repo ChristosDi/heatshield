@@ -11,6 +11,7 @@ from .reports.routes import blp as reports_blp
 from .requests.routes import blp as requests_blp
 from .residents.routes import blp as residents_blp
 from .seed import seed_centres
+from .triage.routes import blp as triage_blp
 from .volunteers.routes import blp as volunteers_blp
 from .welfare_visits.routes import blp as welfare_visits_blp
 
@@ -52,6 +53,7 @@ def create_app(test_config=None):
     api.register_blueprint(reports_blp)
     api.register_blueprint(requests_blp)
     api.register_blueprint(residents_blp)
+    api.register_blueprint(triage_blp)
     api.register_blueprint(volunteers_blp)
     api.register_blueprint(welfare_visits_blp)
 
