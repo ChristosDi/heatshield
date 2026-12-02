@@ -64,19 +64,6 @@ class RequestCreateSchema(Schema):
         },
     )
 
-    created_at = fields.DateTime(
-        metadata={
-            "description": "Date and time when the support request was created.",
-            "example": "2026-11-23T09:30:00",
-        }
-    )
-    updated_at = fields.DateTime(
-        metadata={
-            "description": "Date and time when the support request was last.",
-            "example": "2026-11-23T09:30:00",
-        }
-    )
-
 
 class RequestUpdateSchema(Schema):
     """Schema for updating an existing support request."""
