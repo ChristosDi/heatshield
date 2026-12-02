@@ -81,6 +81,7 @@ class AuditAction(StrEnum):
     CENTRE_CLOSE = "centre.close"
     CENTRE_REOPEN = "centre.reopen"
     CENTRE_CREATE = "centre.create"
+    CENTRE_UPDATE = "centre.update"
 
     # Bookings
     BOOKING_CREATE = "booking.create"

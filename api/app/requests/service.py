@@ -17,8 +17,6 @@ from .models import SupportRequest
 def create_request(data):
     """Create a new support request, validating foreign keys first."""
 
-    print("CREATE REQUEST CALLED")
-    print("DATA RECEIVED:", data)
     # 1. Check the Resident exists
     resident = db.session.get(Resident, data["resident_id"])
     if not resident:

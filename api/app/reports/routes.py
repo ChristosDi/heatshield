@@ -4,7 +4,7 @@ from flask.views import MethodView
 from flask_smorest import Blueprint
 
 from . import service
-from .schemas import RequestCountsSchema
+from .schemas import ReportSummarySchema, RequestCountsSchema
 
 blp = Blueprint(
     "reports",
@@ -28,3 +28,19 @@ class RequestCounts(MethodView):
         """Count support requests: outstanding, completed, rejected and total."""
 
         return service.request_counts()
+
+@blp.route("/summary")
+class ReportSummary(MethodView):
+
+    @blp.doc(
+        summary="Get dashboard summary",
+        description=(
+            "Returns requests grouped by area and category, cooling centre "
+            "capacity and booked places, and average and longest waiting "
+            "times for open requests in seconds."
+        ),
+    )
+    @blp.response(200, ReportSummarySchema)
+    def get(self):
+        """Return dashboard summary statistics."""
+        return service.report_summary()

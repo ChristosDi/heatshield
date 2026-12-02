@@ -14,7 +14,8 @@ class Config:
     # Each developer has a local SQLite file built from the migrations.
     # A relative SQLite path is created inside the instance/ folder, which Git ignores.
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///heatshield.db")
-    API_JTW_SECRET = os.environ.get("API_JTW_SECRET")
+    API_JWT_SECRET = os.environ.get("API_JWT_SECRET")
+    API_TESTING=os.environ.get("API_TESTING")
 
     # flask-smorest needs these three to start. The API docs page is added later.
     API_TITLE = "HeatShield API"

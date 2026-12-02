@@ -4,7 +4,7 @@ from flask_smorest import Blueprint
 blp = Blueprint(
     "health",
     __name__,
-    url_prefix="/health",
+    url_prefix="/api/health",
     description="Health check",
 )
 
