@@ -15,16 +15,30 @@ blp = Blueprint(
 
 @blp.before_request
 def protect_blueprint():
-    authenticate_request()
+    return authenticate_request()
+
 
 @blp.route("/")
 class AreaList(MethodView):
-
+    @blp.doc(
+        summary="List areas",
+        description=(
+            "Returns areas ordered by name. Intended for staff dropdowns "
+            "and other area-selection controls."
+        ),
+    )
     @blp.response(200, AreaOptionSchema(many=True))
     def get(self):
         """Return areas for dropdowns."""
         return service.get_all_areas()
 
+    @blp.doc(
+        summary="Create an area",
+        description=(
+            "Creates an area using the supplied name. Names are trimmed, "
+            "must not be blank, and must be unique regardless of capitalization."
+        ),
+    )
     @blp.arguments(AreaCreateSchema)
     @blp.response(201, AreaResponseSchema)
     def post(self, data):

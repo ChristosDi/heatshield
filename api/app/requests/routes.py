@@ -3,6 +3,7 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
+from ..common.auth import authenticate_request, require_authentication
 from . import service
 from .schemas import (
     RequestCreateSchema,
@@ -10,7 +11,6 @@ from .schemas import (
     RequestResponseSchema,
     RequestUpdateSchema,
 )
-from ..common.auth import require_authentication
 
 blp = Blueprint(
     "requests",
@@ -19,9 +19,11 @@ blp = Blueprint(
     description="Operations for managing support requests",
 )
 
+
 @blp.before_request
 def auth():
-    return require_authentication()
+    return authenticate_request()
+
 
 # GET ALL / CREATE
 @blp.route("/")
@@ -38,7 +40,12 @@ class RequestList(MethodView):
 
     @blp.doc(
         summary="Create a support request",
-        description="Create a new support request. Requires a reference, description, category, and a valid resident ID.",
+        description=(
+            "Create a support request. Requires description, category, "
+            "and resident_id. area_id is optional. operational_priority "
+            "defaults to 'normal' and status defaults to 'pending'. "
+            "The reference is generated automatically."
+        ),
     )
     @blp.arguments(RequestCreateSchema)
     @blp.response(201, RequestResponseSchema)

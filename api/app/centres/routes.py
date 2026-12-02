@@ -22,13 +22,26 @@ blp = Blueprint(
 @blp.route("/")
 class CoolingCentreList(MethodView):
 
+    @blp.doc(
+        summary="List cooling centres",
+        description=(
+            "Returns cooling centres, optionally filtered by area ID "
+            "and centre status."
+        ),
+    )
     @blp.arguments(CoolingCentreFilterSchema, location="query")
     @blp.response(200, CoolingCentreResponseSchema(many=True))
+    @blp.alt_response(400, description="Invalid query parameters")
     def get(self, filters):
         return service.get_cooling_centres(filters)
 
+    @blp.doc(
+        summary="Create a cooling centre",
+        description="Creates a cooling centre using the supplied details.",
+    )
     @blp.arguments(CoolingCentreCreateSchema)
     @blp.response(201, CoolingCentreResponseSchema)
+    @blp.alt_response(400, description="Invalid cooling centre data")
     def post(self, data):
         return service.create_cooling_centre(data)
 
@@ -36,7 +49,12 @@ class CoolingCentreList(MethodView):
 @blp.route("/<int:centre_id>")
 class CoolingCentreDetail(MethodView):
 
+    @blp.doc(
+        summary="Get a cooling centre",
+        description="Returns the cooling centre with the specified ID.",
+    )
     @blp.response(200, CoolingCentreResponseSchema)
+    @blp.alt_response(404, description="Cooling centre not found")
     def get(self, centre_id):
         centre = service.get_cooling_centre(centre_id)
 
@@ -45,8 +63,17 @@ class CoolingCentreDetail(MethodView):
 
         return centre
 
+    @blp.doc(
+        summary="Update a cooling centre",
+        description=(
+            "Updates the supplied cooling centre fields. Only fields included "
+            "in the request are changed. Changes are recorded in the audit log."
+        ),
+    )
     @blp.arguments(CoolingCentreUpdateSchema)
     @blp.response(200, CoolingCentreResponseSchema)
+    @blp.alt_response(400, description="Invalid cooling centre update")
+    @blp.alt_response(404, description="Cooling centre not found")
     def patch(self, data, centre_id):
         centre = service.get_cooling_centre(centre_id)
 
