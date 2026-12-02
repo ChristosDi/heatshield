@@ -47,7 +47,11 @@
             <div class="mb-3">
               <label for="description" class="form-label">Description</label>
 
-              <textarea name="description" id="description" class="form-control" rows="4" maxlength="2000" required>{{ support_request.description }}</textarea>
+              <textarea name="description" id="description" class="form-control" rows="4" maxlength="2000" aria-describedby="description-help" required>{{ support_request.description }}</textarea>
+
+              <div id="description-help" class="form-text">
+                Please do not include names or contact details in the description.
+              </div>
             </div>
 
             <!-- Category -->
