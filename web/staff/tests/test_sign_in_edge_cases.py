@@ -10,7 +10,9 @@ from django.test import Client
 from django.urls import NoReverseMatch, get_resolver, reverse
 
 PASSWORD = "fictional-pass-123"
-WRONG_LOGIN_MESSAGE = b"Your username or password is wrong"
+WRONG_LOGIN_MESSAGE = (
+    b"Your username or password is incorrect. Please try again."
+)
 
 
 @pytest.fixture
@@ -27,11 +29,23 @@ def test_unknown_username_is_refused_with_the_usual_message(client, db):
     assert "_auth_user_id" not in client.session
 
 
-def test_wrong_password_shows_the_same_message_as_an_unknown_username(client, staff_user):
+
+def test_wrong_password_shows_the_same_message_as_an_unknown_username(
+    client, staff_user
+):
     """A wrong password shows the same message as an unknown username,
-    so nobody can use the sign-in page to find out which usernames exist."""
-    response = client.post(reverse("login"), {"username": "test_worker", "password": "wrong"})
+    so nobody can use the sign-in page to find out which usernames exist.
+    """
+
+    response = client.post(
+        reverse("login"),
+        {"username": "test_worker", "password": "wrong"},
+    )
+
+    assert response.status_code == 200
     assert WRONG_LOGIN_MESSAGE in response.content
+    assert "_auth_user_id" not in client.session
+
 
 
 def test_blank_username_and_password_are_refused(client, db):

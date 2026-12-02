@@ -1,0 +1,26 @@
+
+<form method="post"
+      action="{% url 'cooling_centre_update_request_status' centre.id booking.id %}"
+      class="d-flex flex-column gap-2">
+
+  {% csrf_token %}
+
+  <select name="status"
+          class="form-select form-select-sm"
+          aria-label="Support request status for booking {{ booking.id }}"
+          required>
+
+    {% for value, label in statuses %}
+      <option value="{{ value }}"
+              {% if booking.support_request.status == value %}selected{% endif %}>
+        {{ label }}
+      </option>
+    {% endfor %}
+
+  </select>
+
+  <button type="submit" class="btn btn-sm btn-primary">
+    Update Status
+  </button>
+
+</form>

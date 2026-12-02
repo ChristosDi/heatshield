@@ -1,6 +1,8 @@
 import logging
 from datetime import datetime
 
+from django.contrib import messages
+from django.views.decorators.http import require_POST
 import requests
 from django.shortcuts import redirect, render
 from staff.roles import role_of
@@ -543,10 +545,12 @@ def cooling_centre_create(request):
 
 
 def cooling_centre_details(request, centre_id):
-    """Display details of an individual cooling centre."""
+    """Display details of an individual cooling centre and its bookings."""
 
     centre = None
     error = None
+    bookings = []
+    bookings_error = None
 
     try:
         response = get(f"/api/centres/{centre_id}")
@@ -582,16 +586,115 @@ def cooling_centre_details(request, centre_id):
             exc_info=True,
         )
         error = "The cooling centre service is currently unavailable."
+    # Retrieve bookings included in the cooling centre response.
+    if centre is not None and error is None:
+        bookings = centre.get("bookings", [])
+
+        if bookings:
+            try:
+                requests_response = get("/api/requests/")
+                requests_response.raise_for_status()
+                support_requests = requests_response.json()
+
+                requests_by_id = {
+                    item["id"]: item
+                    for item in support_requests
+                }
+
+                for booking in bookings:
+                    booking["support_request"] = requests_by_id.get(
+                        booking["request_id"]
+                    )
+
+            except requests.RequestException:
+                logger.warning(
+                    "Could not retrieve linked support requests "
+                    "for cooling centre %s",
+                    centre_id,
+                    exc_info=True,
+                )
+                bookings_error = (
+                    "Could not retrieve the linked support request details."
+                )
+
+    booked_places = (
+        centre["capacity"] - centre["free_places"]
+        if centre is not None and error is None
+        else 0
+    )
 
     return render(
-        request,
-        "dashboard/cooling_centres/details.html",
-        {
-            "centre_id": centre_id,
-            "centre": centre,
-            "error": error,
-        },
-    )
+    request,
+    "dashboard/cooling_centres/details.html",
+    {
+        "centre_id": centre_id,
+        "centre": centre,
+        "error": error,
+        "bookings": bookings,
+        "bookings_error": bookings_error,
+        "booked_places": booked_places,
+        "statuses": STATUSES,
+    },
+)
+
+
+@require_POST
+def cooling_centre_update_request_status(
+    request, centre_id, booking_id
+):
+    """Update the status of a support request linked to a centre booking."""
+
+    status = request.POST.get("status", "")
+
+    if status not in [value for value, label in STATUSES]:
+        messages.error(request, "Please select a valid request status.")
+        return redirect("cooling_centre_details", centre_id)
+
+    try:
+        response = get(f"/api/centres/{centre_id}")
+        response.raise_for_status()
+        centre = response.json()
+
+        booking = next(
+            (
+                item for item in centre.get("bookings", [])
+                if item["id"] == booking_id
+            ),
+            None,
+        )
+
+        if booking is None:
+            messages.error(
+                request,
+                "This booking does not belong to the cooling centre.",
+            )
+            return redirect("cooling_centre_details", centre_id)
+
+        request_id = booking["request_id"]
+
+        update_response = patch(
+            f"/api/requests/id/{request_id}",
+            json={"status": status},
+        )
+        update_response.raise_for_status()
+
+        messages.success(
+            request,
+            "Support request status updated successfully.",
+        )
+
+    except requests.RequestException:
+        logger.warning(
+            "Could not update request status for booking %s",
+            booking_id,
+            exc_info=True,
+        )
+        messages.error(
+            request,
+            "The support request status could not be updated.",
+        )
+
+    return redirect("cooling_centre_details", centre_id)
 
 
 def cooling_centre_edit(request, centre_id):
@@ -625,6 +728,7 @@ def cooling_centre_edit(request, centre_id):
                 {
                     "centre_id": centre_id,
                     "error": "Cooling centre not found.",
+                    "statuses": STATUSES,
                 },
                 status=404,
             )
