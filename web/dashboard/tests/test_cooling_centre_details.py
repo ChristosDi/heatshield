@@ -68,6 +68,15 @@ def test_cooling_centre_displays_capacity_and_bookings(
                 "id": 10,
                 "reference": "HS-TEST001",
                 "status": "pending",
+                "category": "cooling_space",
+            }
+        ],
+        "/api/bookings/": [
+            {
+                "id": 1,
+                "centre_id": 1,
+                "request_id": 10,
+                "status": "pending",
             }
         ],
     }
@@ -101,16 +110,17 @@ def test_cooling_centre_displays_capacity_and_bookings(
     assert b"HS-TEST001" in response.content
 
     assert calls == [
-        "/api/centres/1",
-        "/api/areas/",
-        "/api/requests/",
-    ]
+    "/api/centres/1",
+    "/api/areas/",
+    "/api/requests/",
+    "/api/bookings/",
+]
 
 
 def test_cooling_centre_without_bookings(
     signed_in_client, centre_data, monkeypatch
 ):
-    """A centre without bookings displays zero booked places."""
+    """A centre without bookings can still offer booking creation."""
 
     centre_data["bookings"] = []
     centre_data["free_places"] = 20
@@ -120,6 +130,27 @@ def test_cooling_centre_without_bookings(
         "/api/areas/": [
             {"id": 1, "name": "Bolton"}
         ],
+        "/api/requests/": [
+            {
+                "id": 11,
+                "reference": "HS-TEST002",
+                "status": "pending",
+                "category": "cooling_space",
+            },
+            {
+                "id": 12,
+                "reference": "HS-TEST003",
+                "status": "completed",
+                "category": "cooling_space",
+            },
+            {
+                "id": 13,
+                "reference": "HS-TEST004",
+                "status": "pending",
+                "category": "welfare_visit",
+            },
+        ],
+        "/api/bookings/": [],
     }
 
     calls = []
@@ -139,11 +170,22 @@ def test_cooling_centre_without_bookings(
     assert response.context["centre"]["free_places"] == 20
     assert response.context["bookings"] == []
 
+    available = response.context["available_requests"]
+
+    assert len(available) == 1
+    assert available[0]["id"] == 11
+
     assert b"No bookings found" in response.content
+    assert b"Create Booking" in response.content
+    assert b"HS-TEST002" in response.content
+    assert b"HS-TEST003" not in response.content
+    assert b"HS-TEST004" not in response.content
 
     assert calls == [
         "/api/centres/1",
         "/api/areas/",
+        "/api/requests/",
+        "/api/bookings/",
     ]
 
 def test_available_places_update_after_booking_change(
@@ -161,11 +203,15 @@ def test_available_places_update_after_booking_change(
                 "id": 10,
                 "reference": "HS-TEST001",
                 "status": "pending",
+                "category": "cooling_space",
             }
         ],
     }
 
     def fake_get(path, **kwargs):
+        if path == "/api/bookings/":
+            return make_response(centre_data["bookings"])
+
         return make_response(responses[path])
 
     monkeypatch.setattr("dashboard.views.get", fake_get)
@@ -458,6 +504,124 @@ def test_status_update_requires_post(
             "cooling_centre_update_request_status",
             args=[1, 1],
         ),
+    )
+
+    assert response.status_code == 405
+
+
+def test_create_booking_success(signed_in_client, monkeypatch):
+    """Staff can create a booking for a support request."""
+
+    post_calls = []
+
+    def fake_post(path, **kwargs):
+        post_calls.append({
+            "path": path,
+            "data": kwargs.get("json"),
+        })
+
+        return make_response(
+            {
+                "id": 2,
+                "request_id": 10,
+                "centre_id": 1,
+                "status": "pending",
+            },
+            status_code=201,
+        )
+
+    monkeypatch.setattr("dashboard.views.post", fake_post)
+
+    response = signed_in_client.post(
+        reverse("cooling_centre_create_booking", args=[1]),
+        {"request_id": "10"},
+    )
+
+    assert response.status_code == 302
+
+    assert post_calls == [
+        {
+            "path": "/api/bookings/",
+            "data": {
+                "request_id": 10,
+                "centre_id": 1,
+            },
+        }
+    ]
+
+    messages = list(response.wsgi_request._messages)
+
+    assert any(
+        str(message) == "Booking created successfully."
+        for message in messages
+    )
+
+
+def test_create_booking_invalid_request_id(
+    signed_in_client, monkeypatch
+):
+    """Invalid request IDs are rejected."""
+
+    def unexpected_post(*args, **kwargs):
+        pytest.fail("The API must not be called.")
+
+    monkeypatch.setattr("dashboard.views.post", unexpected_post)
+
+    response = signed_in_client.post(
+        reverse("cooling_centre_create_booking", args=[1]),
+        {"request_id": "invalid"},
+    )
+
+    assert response.status_code == 302
+
+    messages = list(response.wsgi_request._messages)
+
+    assert any(
+        str(message) == "Please select a valid support request."
+        for message in messages
+    )
+
+
+def test_create_booking_centre_unavailable(
+    signed_in_client, monkeypatch
+):
+    """Staff receive an error when the centre is full or closed."""
+
+    def fake_post(path, **kwargs):
+        return make_response(
+            {"message": "Cooling centre is full"},
+            status_code=409,
+        )
+
+    monkeypatch.setattr("dashboard.views.post", fake_post)
+
+    response = signed_in_client.post(
+        reverse("cooling_centre_create_booking", args=[1]),
+        {"request_id": "10"},
+    )
+
+    assert response.status_code == 302
+
+    messages = list(response.wsgi_request._messages)
+
+    assert any(
+        "closed or has reached full capacity" in str(message)
+        for message in messages
+    )
+
+
+def test_booking_creation_requires_post(
+    signed_in_client, monkeypatch
+):
+    """GET requests cannot create bookings."""
+
+    def unexpected_post(*args, **kwargs):
+        pytest.fail("GET must not create bookings.")
+
+    monkeypatch.setattr("dashboard.views.post", unexpected_post)
+
+    response = signed_in_client.get(
+        reverse("cooling_centre_create_booking", args=[1])
     )
 
     assert response.status_code == 405
