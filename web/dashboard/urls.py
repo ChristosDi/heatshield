@@ -7,6 +7,12 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("reports/", reporting.reports, name="reports"),
 
+    path(
+    "bookings/create/",
+    views.booking_create,
+    name="booking_create",
+),
+
     path("requests/", views.request_dashboard, name="request_dashboard"),
     path("requests/create/", views.request_create, name="request_create"),
     path(
