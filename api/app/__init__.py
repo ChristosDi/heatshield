@@ -1,6 +1,7 @@
 """HeatShield Flask API: the application factory."""
 from flask import Flask
 
+from .audit.routes import blp as audit_blp
 from .areas.routes import blp as areas_blp
 from .bookings.routes import blp as bookings_blp
 from .centres.routes import blp as centres_blp
@@ -48,6 +49,7 @@ def create_app(test_config=None):
 
     # KEEP THIS LIST ORDERED ALPHABETICALLY - Saad 
     # Register each feature's blueprint here
+    api.register_blueprint(audit_blp)
     api.register_blueprint(areas_blp)
     api.register_blueprint(bookings_blp)
     api.register_blueprint(centres_blp)
