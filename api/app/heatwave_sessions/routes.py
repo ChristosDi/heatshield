@@ -1,6 +1,7 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
+from ..common.auth import authenticate_request
 from . import service
 from .schemas import (
     HeatwaveSessionCreateSchema,
@@ -15,6 +16,9 @@ blp = Blueprint(
     description="Heatwave session operations",
 )
 
+@blp.before_request
+def protect_blueprint():
+    return authenticate_request()
 
 @blp.route("/")
 class HeatwaveSessionList(MethodView):

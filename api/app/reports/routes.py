@@ -3,6 +3,7 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint
 
+from ..common.auth import authenticate_request
 from . import service
 from .schemas import ReportSummarySchema, RequestCountsSchema
 
@@ -13,6 +14,9 @@ blp = Blueprint(
     description="Dashboard numbers, calculated when they are asked for",
 )
 
+@blp.before_request
+def protect_blueprint():
+    return authenticate_request()
 
 @blp.route("/request-counts")
 class RequestCounts(MethodView):

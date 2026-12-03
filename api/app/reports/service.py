@@ -104,11 +104,11 @@ def report_summary():
 
     waiting_times = []
 
-    for request in open_requests:
-        waiting_time = request.waiting_time
+    for support_request in open_requests:
+        waiting_time = support_request.waiting_time
 
-    if waiting_time is not None:
-        waiting_times.append(waiting_time.total_seconds())
+        if waiting_time is not None:
+            waiting_times.append(waiting_time.total_seconds())
 
     if waiting_times:
         average_seconds = round(sum(waiting_times) / len(waiting_times), 2)

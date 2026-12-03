@@ -1,6 +1,7 @@
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
+from ..common.auth import authenticate_request
 from ..extensions import db
 from .models import Resident
 from .schemas import ResidentCreateSchema, ResidentOptionSchema
@@ -12,6 +13,9 @@ blp = Blueprint(
     description="Operations for managing residents",
 )
 
+@blp.before_request
+def protect_blueprint():
+    return authenticate_request()
 
 @blp.route("/")
 class ResidentList(MethodView):
