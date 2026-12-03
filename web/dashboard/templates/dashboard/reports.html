@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Reports | HeatShield{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 px-md-5 py-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Heatwave support reports</h1>
+      <p class="text-muted mb-0">Demand, cooling-centre occupancy and open-request waiting times.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'reports' %}" class="btn btn-outline-primary">Refresh reports</a>
+      <a href="{% url 'home' %}" class="btn btn-outline-secondary">Back to dashboard</a>
+    </div>
+  </div>
+  {% if summary_error %}
+    <div class="alert alert-warning" role="alert">Report summary is currently unavailable. Please try again later.</div>
+  {% elif summary %}
+    <h2 class="h5 mb-3">Open-request waiting times</h2>
+    <p class="text-muted small">Pending and in-progress requests only.</p>
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm h-100"><div class="card-body">
+          <h3 class="h6 text-muted">Average waiting time</h3>
+          <p class="h4 mb-0">{{ summary.average_wait }}</p>
+        </div></div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm h-100"><div class="card-body">
+          <h3 class="h6 text-muted">Longest waiting time</h3>
+          <p class="h4 mb-0">{{ summary.longest_wait }}</p>
+        </div></div>
+      </div>
+    </div>
+    <h2 class="h5 mb-3">Support request demand</h2>
+    <p class="text-muted small">Counts include all recorded request statuses.</p>
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100"><div class="card-body">
+          <h3 class="h6">Requests by area</h3>
+          <table class="table mb-0"><thead><tr><th scope="col">Area</th><th scope="col" class="text-end">Requests</th></tr></thead><tbody>
+            {% for row in summary.areas %}
+              <tr><td class="text-break">{{ row.name }}</td><td class="text-end">{{ row.count }}</td></tr>
+            {% empty %}<tr><td colspan="2">No requests recorded.</td></tr>{% endfor %}
+          </tbody></table>
+        </div></div>
+      </div>
+      <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100"><div class="card-body">
+          <h3 class="h6">Requests by category</h3>
+          <table class="table mb-0"><thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Requests</th></tr></thead><tbody>
+            {% for row in summary.categories %}
+              <tr><td class="text-break">{{ row.name }}</td><td class="text-end">{{ row.count }}</td></tr>
+            {% empty %}<tr><td colspan="2">No requests recorded.</td></tr>{% endfor %}
+          </tbody></table>
+        </div></div>
+      </div>
+    </div>
+    <div class="card shadow-sm mb-4"><div class="card-body">
+      <h2 class="h5">Overall occupancy – open centres only</h2>
+      <p class="mb-2"><strong>{{ summary.occupancy.booked }}</strong> booked out of <strong>{{ summary.occupancy.capacity }}</strong> places · {{ summary.occupancy.available }} available</p>
+      {% if summary.occupancy.capacity %}
+        <div class="progress" role="progressbar" aria-label="Overall open-centre occupancy" aria-valuenow="{{ summary.occupancy.bar_width }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar {% if summary.occupancy.over_capacity %}bg-danger{% endif %}" style="width: {{ summary.occupancy.bar_width }}%"></div>
+        </div>
+        <p class="small mt-2 mb-0">{{ summary.occupancy.percentage }}% occupied</p>
+      {% else %}<p class="text-muted mb-0">No open-centre capacity recorded.</p>{% endif %}
+      {% if summary.occupancy.over_capacity %}<p class="text-danger mb-0">Booked places exceed capacity.</p>{% endif %}
+    </div></div>
+  {% endif %}
+  <h2 class="h5 mb-3">Occupancy at each cooling centre</h2>
+  {% if centres_error %}
+    <div class="alert alert-warning" role="alert">Individual centre occupancy is currently unavailable.</div>
+  {% else %}
+    <div class="row g-3">
+      {% for centre in centres %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+              <h3 class="h6 text-break mb-0">{{ centre.name }}</h3>
+              <span class="badge {% if centre.status == 'open' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ centre.status|capfirst }}</span>
+            </div>
+            <p class="mb-2"><strong>{{ centre.booked }}</strong> booked out of <strong>{{ centre.capacity }}</strong> places</p>
+            {% if centre.capacity %}
+              <div class="progress" role="progressbar" aria-label="Occupancy at {{ centre.name }}" aria-valuenow="{{ centre.bar_width }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar {% if centre.over_capacity %}bg-danger{% elif centre.status != 'open' %}bg-secondary{% endif %}" style="width: {{ centre.bar_width }}%"></div>
+              </div>
+              <p class="small mt-2 mb-1">{{ centre.percentage }}% occupied</p>
+            {% else %}<p class="text-muted small mb-1">No capacity recorded.</p>{% endif %}
+            {% if centre.status == 'open' %}<p class="small mb-0">{{ centre.available }} free places</p>
+            {% else %}<p class="small mb-0">Closed or unavailable – no new bookings.</p>{% endif %}
+            {% if centre.over_capacity %}<p class="text-danger mb-0">Booked places exceed capacity.</p>{% endif %}
+          </div></div>
+        </div>
+      {% empty %}<p class="text-muted">No cooling centres recorded.</p>{% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

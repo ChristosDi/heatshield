@@ -1,9 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import reporting, views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("reports/", reporting.reports, name="reports"),
     path("requests/", views.request_dashboard, name="request_dashboard"),
     path("requests/create/", views.request_create, name="request_create"),
     path("requests/<str:reference>/", views.request_detail, name="request_detail"),
