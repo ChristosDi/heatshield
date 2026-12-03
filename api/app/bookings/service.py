@@ -1,14 +1,17 @@
 """Services: booking management and capacity validation."""
 
-from sqlalchemy import text
 from functools import wraps
 
+from sqlalchemy import text
+
+from ..audit import constants as audit_types
+from ..audit import service as audit_service
+from ..audit.constants import AUDIT_ACTIONS
 from ..centres.models import CoolingCentre
 from ..extensions import db
 from ..requests.models import SupportRequest
 from .constants import ACTIVE_BOOKING_STATUSES
 from .models import Booking
-
 
 
 class CentreAvailabilityError(Exception):
@@ -126,8 +129,16 @@ def create_booking(data):
     )
 
     db.session.add(booking)
-    db.session.commit()
+    
+    db.session.flush()
+    
+    audit_service.create_audit_entry(
+        action=audit_types.AuditAction.BOOKING_CREATE,
+        details=f"New bookings made: ID {booking.id}, Centre: {booking.centre.name}"
+        
+    )
 
+    db.session.commit()
     return booking
 
 
@@ -137,37 +148,66 @@ def update_booking(booking_id, data):
 
     begin_booking_transaction()
 
-    # Start of booking reassignment.
     booking = get_booking(booking_id)
-
     if booking is None:
         raise LookupError("Booking not found")
 
-    # Check where the booking should move.
-    new_centre_id = data.get("centre_id", booking.centre_id)
-    new_status = data.get("status", booking.status)
+    # Save the original values before applying changes.
+    old_centre_id = booking.centre_id
+    old_status = booking.status
 
-    centre = db.session.get(
-        CoolingCentre,
-        new_centre_id
-    )
+    new_centre_id = data.get("centre_id", old_centre_id)
+    new_status = data.get("status", old_status)
 
+    centre = db.session.get(CoolingCentre, new_centre_id)
     if centre is None:
         raise LookupError("Cooling centre not found")
 
-    # Check availability before saving an active booking.
     if new_status in ACTIVE_BOOKING_STATUSES:
         check_centre_availability(
             centre,
-            exclude_booking_id=booking.id
+            exclude_booking_id=booking.id,
         )
 
-    # Apply changes only after validation succeeds. Move booking
+    # Apply the validated changes.
     booking.centre_id = new_centre_id
     booking.status = new_status
 
-    db.session.commit()
+    # Create a separate audit entry for each actual change.
+    if old_centre_id != new_centre_id:
+        audit_service.create_audit_entry(
+            action=audit_types.AuditAction.BOOKING_REASSIGN,
+            details=(
+                f"Booking {booking.id} reassigned from centre "
+                f"{old_centre_id} to centre {new_centre_id}"
+            ),
+            entity_type=audit_types.EntityType.BOOKING,
+            entity_id=booking.id
+        )
 
+    if old_status != new_status:
+        status_actions = {
+            "approved": audit_types.AuditAction.BOOKING_APPROVE,
+            "cancelled": audit_types.AuditAction.BOOKING_CANCEL,
+            "flagged": audit_types.AuditAction.BOOKING_FLAG_AFFECTED,
+        }
+
+        action = status_actions.get(
+            new_status,
+            audit_types.AuditAction.BOOKING_STATUS,
+        )
+
+        audit_service.create_audit_entry(
+            action=action,
+            details=(
+                f"Booking {booking.id} status changed "
+                f"from {old_status} to {new_status}"
+            ),
+            entity_type=audit_types.EntityType.BOOKING,
+            entity_id=booking.id
+        )
+
+    db.session.commit()
     return booking
 
 
@@ -175,4 +215,11 @@ def delete_booking(booking):
     """Delete a booking from the database."""
 
     db.session.delete(booking)
+
+    audit_service.create_audit_entry(
+        action=audit_types.AuditAction.BOOKING_DELETE,
+        details=f"Booking with ID {booking.id} was deleted",
+        entity_id=booking.id,
+        entity_type=audit_types.EntityType.BOOKING
+    )
     db.session.commit()
