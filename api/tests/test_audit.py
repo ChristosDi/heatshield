@@ -1,6 +1,7 @@
 # tests/test_audit.py
 
 import pytest
+from flask import g
 from app.areas.models import Area
 from app.audit.models import AuditEntry
 from app.centres import service
@@ -47,6 +48,9 @@ def cooling_centre(app):
 
 def test_updating_centre_capacity_creates_audit_entry(app, cooling_centre):
     with app.app_context():
+        g.staff_username = "test_user"
+        g.staff_user_id = 1
+        g.staff_role = "admin"
         centre = db.session.get(CoolingCentre, cooling_centre)
 
         service.update_cooling_centre(centre, {"capacity": 15})
@@ -59,6 +63,7 @@ def test_updating_centre_capacity_creates_audit_entry(app, cooling_centre):
 
         print_model(audit_entry)
 
+        assert audit_entry.staff_username == "test_user"
         assert centre.capacity == 15
         assert "capacity" in audit_entry.details
         assert "10" in audit_entry.details
@@ -67,6 +72,9 @@ def test_updating_centre_capacity_creates_audit_entry(app, cooling_centre):
 
 def test_closing_centre_creates_audit_entry(app, cooling_centre):
     with app.app_context():
+        g.staff_username = "test_user"
+        g.staff_user_id = 1
+        g.staff_role = "admin"
         centre = db.session.get(CoolingCentre, cooling_centre)
 
         service.update_cooling_centre(centre, {"status": "closed"})
@@ -77,6 +85,7 @@ def test_closing_centre_creates_audit_entry(app, cooling_centre):
             action="centre.close",
         ).one()
 
+        assert audit_entry.staff_username == "test_user"
         assert centre.status == "closed"
         assert "open" in audit_entry.details
         assert "closed" in audit_entry.details
@@ -85,6 +94,9 @@ def test_unchanged_centre_value_does_not_create_audit_entry(
     app, cooling_centre
 ):
     with app.app_context():
+        g.staff_username = "test_user"
+        g.staff_user_id = 1
+        g.staff_role = "admin"
         centre = db.session.get(CoolingCentre, cooling_centre)
 
         service.update_cooling_centre(centre, {"capacity": 10})

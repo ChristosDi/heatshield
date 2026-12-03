@@ -387,3 +387,83 @@ def test_reject_booking_with_missing_required_fields(client):
     assert response.status_code == 400
     assert response.is_json
     assert response.get_json()
+
+def test_authenticated_booking_records_staff_identity(
+    app, client, booking_data
+):
+    """Verify JWT authentication and booking audit attribution."""
+    from datetime import UTC, datetime, timedelta
+
+    import jwt
+
+    from app.audit.models import AuditEntry
+
+    secret = "heatshield-test-only-jwt-secret-not-for-production"
+
+    app.config.update(
+        API_TESTING=False,
+        API_JWT_SECRET=secret,
+    )
+
+    # An unauthenticated booking must be rejected.
+    response = client.post(
+        "/api/bookings/",
+        json=booking_data,
+    )
+    assert response.status_code == 401
+
+    # An invalid token must also be rejected.
+    response = client.post(
+        "/api/bookings/",
+        json=booking_data,
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+    assert response.status_code == 401
+
+    claims = {
+        "user_id": 42,
+        "username": "booking_test_staff",
+        "role": "admin",
+        "iss": "heatshield-django",
+        "exp": datetime.now(UTC) - timedelta(minutes=1),
+    }
+
+    expired_token = jwt.encode(
+        claims, secret, algorithm="HS256"
+    )
+
+    response = client.post(
+        "/api/bookings/",
+        json=booking_data,
+        headers={
+            "Authorization": f"Bearer {expired_token}"
+        },
+    )
+    assert response.status_code == 401
+
+    # A valid token must permit the booking.
+    claims["exp"] = datetime.now(UTC) + timedelta(minutes=5)
+
+    token = jwt.encode(
+        claims, secret, algorithm="HS256"
+    )
+
+    response = client.post(
+        "/api/bookings/",
+        json=booking_data,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 201, response.get_json()
+
+    booking_id = response.get_json()["id"]
+
+    with app.app_context():
+        entry = AuditEntry.query.filter_by(
+            action="booking.create",
+            entity_type="booking",
+            entity_id=booking_id,
+        ).one()
+
+        assert entry.staff_username == "booking_test_staff"
+        assert entry.occurred_at is not None
