@@ -8,3 +8,6 @@ from config.settings import *  # noqa: E402,F403
 
 # Fast password hashing keeps the sign-in tests quick.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Deterministic test signing key; never use a real shared secret in tests.
+API_JWT_SECRET = "tests-only-jwt-key-not-for-production-123456"
