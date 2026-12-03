@@ -19,6 +19,7 @@ def test_concurrent_booking_last_available_place(tmp_path):
 
     app = create_app({
         "TESTING": True,
+        "API_TESTING": True,
         "SQLALCHEMY_DATABASE_URI": (
             f"sqlite:///{database_path.as_posix()}"
         ),

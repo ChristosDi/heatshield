@@ -134,8 +134,9 @@ def create_booking(data):
     
     audit_service.create_audit_entry(
         action=audit_types.AuditAction.BOOKING_CREATE,
-        details=f"New bookings made: ID {booking.id}, Centre: {booking.centre.name}"
-        
+        details=f"New bookings made: ID {booking.id}, Centre: {booking.centre.name}",
+        entity_type=audit_types.EntityType.BOOKING,
+        entity_id=booking.id,
     )
 
     db.session.commit()
