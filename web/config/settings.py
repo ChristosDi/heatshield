@@ -27,6 +27,9 @@ FLASK_API_URL = os.environ.get("FLASK_API_URL", "http://127.0.0.1:5000").rstrip(
 if not FLASK_API_URL.startswith(("http://", "https://")):
     raise ImproperlyConfigured("FLASK_API_URL must start with http:// or https:// (see .env.example).")
 
+# Shared with Flask. Optional only while the unprotected API is being replaced.
+API_JWT_SECRET = os.environ.get("API_JWT_SECRET")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -47,6 +50,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Every page needs a signed-in user unless its view is marked @login_not_required.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "dashboard.api_auth.ApiIdentityMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

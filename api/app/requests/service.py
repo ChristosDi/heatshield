@@ -4,6 +4,8 @@ from sqlalchemy import func, or_
 from werkzeug.exceptions import abort
 
 from ..areas.models import Area
+from ..audit import constants as audit_types
+from ..audit import service as audit_service
 from ..extensions import db
 from ..residents.models import Resident
 from .constants import STATUSES
@@ -15,12 +17,12 @@ from .models import SupportRequest
 def create_request(data):
     """Create a new support request, validating foreign keys first."""
 
-    print("CREATE REQUEST CALLED")
-    print("DATA RECEIVED:", data)
     # 1. Check the Resident exists
     resident = db.session.get(Resident, data["resident_id"])
     if not resident:
-        abort(400, description=f"Resident with ID {data['resident_id']} does not exist.")
+        abort(
+            400, description=f"Resident with ID {data['resident_id']} does not exist."
+        )
 
     # 2. Check the Area exists (only if one was provided)
     area_id = data.get("area_id")
@@ -41,8 +43,16 @@ def create_request(data):
     )
 
     db.session.add(support_request)
-    db.session.commit()
+    db.session.flush()
 
+    audit_service.create_audit_entry(
+        action=audit_types.AuditAction.REQUEST_CREATE,
+        details=f"New request made: ID {support_request.id}, reference: {support_request.reference}",
+        entity_id=support_request.id,
+        entity_type=audit_types.EntityType.SUPPORT_REQUEST,
+    )
+
+    db.session.commit()
     return support_request
 
 
@@ -82,6 +92,7 @@ def get_request_by_id(request_id):
     """Fetch a single support request by its primary key."""
     return db.session.get(SupportRequest, request_id)
 
+
 def get_request_by_reference(reference):
     """Fetch a single support request by its reference value."""
     return SupportRequest.query.filter_by(reference=reference).first()
@@ -111,6 +122,14 @@ def update_request(support_request, data):
 def delete_request(request):
     """Delete a support request."""
     db.session.delete(request)
+
+    audit_service.create_audit_entry(
+        action=audit_types.AuditAction.REQUEST_DELETE,
+        details=f"Request was deleted, reference {request.reference}",
+        entity_id=request.id,
+        entity_type=audit_types.EntityType.SUPPORT_REQUEST
+    )
+
     db.session.commit()
 
 

@@ -7,6 +7,9 @@ Every answer is checked before a page uses it.
 
 import requests
 from django.conf import settings
+from requests.structures import CaseInsensitiveDict
+
+from .api_auth import bearer_token
 
 # How long to wait for Flask before giving up, so a slow API can't hang a page.
 TIMEOUT_SECONDS = 5
@@ -17,12 +20,22 @@ COUNT_NAMES = ("outstanding", "completed", "rejected", "total")
 class ApiUnavailable(Exception):
     """The Flask API could not be reached, or sent an answer we can't use."""
 
+def _authenticated_kwargs(kwargs):
+    """Attach the current staff token without changing other request options."""
+    token = bearer_token()
+    if token is not None:
+        headers = CaseInsensitiveDict(kwargs.get("headers") or {})
+        headers["Authorization"] = f"Bearer {token}"
+        kwargs = {**kwargs, "headers": headers}
+    return kwargs
+
+
 def get(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
     """Retrieve information from the Flask API."""
     return requests.get(
         f"{settings.FLASK_API_URL.rstrip('/')}{path}",
         timeout=timeout,
-        **kwargs,
+        **_authenticated_kwargs(kwargs),
     )
 
 def post(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
@@ -30,7 +43,7 @@ def post(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
     return requests.post(
         f"{settings.FLASK_API_URL.rstrip('/')}{path}",
         timeout=timeout,
-        **kwargs,
+        **_authenticated_kwargs(kwargs),
     )
 
 def patch(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
@@ -38,7 +51,7 @@ def patch(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
     return requests.patch(
         f"{settings.FLASK_API_URL.rstrip('/')}{path}",
         timeout=timeout,
-        **kwargs,
+        **_authenticated_kwargs(kwargs),
     )
 
 def delete(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
@@ -46,7 +59,7 @@ def delete(path, *, timeout=TIMEOUT_SECONDS, **kwargs):
     return requests.delete(
         f"{settings.FLASK_API_URL.rstrip('/')}{path}",
         timeout=timeout,
-        **kwargs,
+        **_authenticated_kwargs(kwargs),
     )
 
 def get_json(path):

@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 from ..extensions import db
+from .constants import STATUSES
 
 
 def utc_now():
@@ -28,6 +29,12 @@ class SupportRequest(db.Model):
         db.String(20), nullable=False, default="normal"
     )  # Renamed from 'priority' to match ERD
     created_at = db.Column(db.DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+    )
 
     # Foreign Keys
     resident_id = db.Column(db.Integer, db.ForeignKey("residents.id"), nullable=False)
@@ -38,11 +45,12 @@ class SupportRequest(db.Model):
     bookings = db.relationship("Booking", back_populates="support_request")
     resident = db.relationship("Resident", back_populates="requests")
     welfare_visits = db.relationship("WelfareVisit", back_populates="request")
+
     # Note: 'waiting_time' is a calculated oval in the ERD (indicated by dashed lines),
     # so it should NOT be a database column. It should be a @property instead.
     @property
     def waiting_time(self):
-        if self.status == "resolved":
+        if self.status in ("completed", "rejected"):
             return None
 
         # SQLite strips timezones, so we must ensure both are aware

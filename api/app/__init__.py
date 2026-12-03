@@ -7,6 +7,8 @@ from .centres.routes import blp as centres_blp
 from .common.errors import register_error_handlers
 from .config import Config
 from .extensions import api, db, migrate
+from .health.routes import blp as health_blp
+from .heatwave_sessions.routes import blp as heatwave_sessions_blp
 from .reports.routes import blp as reports_blp
 from .requests.routes import blp as requests_blp
 from .residents.routes import blp as residents_blp
@@ -36,9 +38,8 @@ def create_app(test_config=None):
     from .duplicates import models as _duplicates  # noqa: F401
     from .escalations import models as _escalations  # noqa: F401
     from .heatwave_sessions import models as _heatwage_sessions  # noqa: F401
-    from .heatwave_sessions import models as _heatwave_sessions  # noqa: F401
     from .requests import models as _requests  # noqa: F401
-    from .residents import models as _residents  # noqa: F401  <-- ADD THIS
+    from .residents import models as _residents  # noqa: F401
     from .triage import models as _triage  # noqa: F401
     from .welfare_visits import models as _welfare_visits  # noqa: F401
     
@@ -50,6 +51,8 @@ def create_app(test_config=None):
     api.register_blueprint(areas_blp)
     api.register_blueprint(bookings_blp)
     api.register_blueprint(centres_blp)
+    api.register_blueprint(health_blp)
+    api.register_blueprint(heatwave_sessions_blp)
     api.register_blueprint(reports_blp)
     api.register_blueprint(requests_blp)
     api.register_blueprint(residents_blp)
