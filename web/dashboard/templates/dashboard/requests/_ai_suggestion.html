@@ -1,0 +1,106 @@
+<section class="card shadow-sm border-warning" aria-labelledby="ai-suggestion-heading">
+    <div class="card-body text-break">
+        <h2 id="ai-suggestion-heading" class="h5 mb-3">
+            {% if ai_suggestion and ai_suggestion.status != 'pending' %}
+                AI suggestion - review record
+            {% else %}
+                AI suggestion - not confirmed
+            {% endif %}
+        </h2>
+        <p class="text-muted">AI suggestions are advisory. Staff must review them before changing the confirmed request.</p>
+
+        {% if ai_error %}
+            <div class="alert alert-warning" role="alert">{{ ai_error }}</div>
+        {% elif ai_suggestion %}
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                {% if ai_suggestion.source == 'fake' %}
+                    <span class="badge text-bg-secondary">Mock</span>
+                {% else %}
+                    <span class="badge text-bg-secondary">AI</span>
+                {% endif %}
+                <span class="badge text-bg-light border">{{ ai_suggestion.status|capfirst }}</span>
+            </div>
+
+            {% if ai_suggestion.medical_advice_flag == False %}
+                <dl class="mb-3">
+                    <dt>Summary</dt>
+                    <dd>{{ ai_suggestion.summary }}</dd>
+                    <dt>Suggested category</dt>
+                    <dd>{{ ai_suggestion.suggested_category }}</dd>
+                    <dt>Suggested priority</dt>
+                    <dd>{{ ai_suggestion.suggested_priority }}</dd>
+                    <dt>Rationale</dt>
+                    <dd>{{ ai_suggestion.rationale }}</dd>
+                    <dt>Support option</dt>
+                    <dd>{{ ai_suggestion.support_option }}</dd>
+                    <dt>Missing information</dt>
+                    <dd>
+                        <ul class="mb-0 ps-3">
+                            {% for item in ai_suggestion.missing_info %}
+                                <li>{{ item }}</li>
+                            {% empty %}
+                                <li>None identified.</li>
+                            {% endfor %}
+                        </ul>
+                    </dd>
+                </dl>
+            {% else %}
+                <div class="alert alert-danger" role="alert">
+                    This suggestion may contain medical advice - do not act on it.
+                    Triage this request by hand. The suggested content is hidden for safety.
+                </div>
+            {% endif %}
+
+            {% if ai_suggestion.status == 'pending' %}
+                {% if can_review_ai %}
+                    {% if ai_suggestion.medical_advice_flag == False %}
+                        <form method="post" action="{% url 'ai_decide' request_id ai_suggestion.id 'approve' %}" class="mb-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success w-100">Approve</button>
+                        </form>
+                        <details class="border rounded p-3 mb-3">
+                            <summary class="fw-semibold">Edit suggestion</summary>
+                            <form method="post" action="{% url 'ai_decide' request_id ai_suggestion.id 'edit' %}" class="mt-3">
+                                {% csrf_token %}
+                                <label for="ai-category" class="form-label">Corrected category</label>
+                                <select id="ai-category" name="category" class="form-select mb-3" required>
+                                    <option value="">Select a category</option>
+                                    {% for value, label in category_choices %}
+                                        <option value="{{ value }}" {% if value == ai_suggestion.suggested_category %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <label for="ai-priority" class="form-label">Corrected priority</label>
+                                <select id="ai-priority" name="operational_priority" class="form-select mb-3" required>
+                                    <option value="">Select a priority</option>
+                                    {% for value, label in priority_choices %}
+                                        <option value="{{ value }}" {% if value == ai_suggestion.suggested_priority %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-primary w-100">Save edited suggestion</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                    <form method="post" action="{% url 'ai_decide' request_id ai_suggestion.id 'reject' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger w-100">Reject</button>
+                    </form>
+                {% else %}
+                    <p class="mb-0 text-muted">A coordinator or administrator must review this suggestion.</p>
+                {% endif %}
+            {% else %}
+                <p class="mb-0">A decision has been recorded. Refer to the confirmed request for the current values.</p>
+            {% endif %}
+        {% else %}
+            <p>No AI suggestion has been generated for this request.</p>
+        {% endif %}
+
+        {% if not ai_error %}
+            {% if not ai_suggestion or ai_suggestion.status != 'pending' %}
+                <form method="post" action="{% url 'ai_generate' request_id %}" class="mt-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-primary w-100">Generate AI suggestion</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>

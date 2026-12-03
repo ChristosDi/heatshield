@@ -17,6 +17,16 @@ urlpatterns = [
         views.request_delete,
         name="request_delete",
     ),
+    path(
+        "requests/<str:reference>/ai/generate/",
+        views.ai_generate,
+        name="ai_generate",
+    ),
+    path(
+        "requests/<str:reference>/ai/<int:suggestion_id>/<str:action>/",
+        views.ai_decide,
+        name="ai_decide",
+    ),
     path("cooling-centres/", views.cooling_centre_dashboard, name="cooling_centre_dashboard"),
     path(
     "cooling-centres/<int:centre_id>/bookings/<int:booking_id>/update-request-status/",
