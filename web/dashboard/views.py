@@ -2,10 +2,12 @@ import logging
 from datetime import datetime
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
 import requests
 from django.shortcuts import redirect, render
-from staff.roles import role_of
+from staff.roles import ADMIN, COORDINATOR, role_of
 
 from . import api_client
 from .api_client import delete, get, patch, post
@@ -88,6 +90,9 @@ def request_dashboard(request):
 
 def request_detail(request, reference):
     """Display details of an individual support request."""
+    ai_suggestion = None
+    ai_error = None
+
     try:
         response = get(f"/api/requests/{reference}")
         response.raise_for_status()
@@ -123,6 +128,43 @@ def request_detail(request, reference):
         support_request = None
         error = "The support request service is currently unavailable."
 
+    # Retrieve AI suggestions separately from the confirmed request.
+    if support_request is not None:
+        try:
+            suggestions = api_client.get_json(
+                f"/api/triage/requests/{reference}/suggestions"
+            )
+
+            if not isinstance(suggestions, list):
+                raise api_client.ApiUnavailable(
+                    "Unexpected AI suggestions response"
+                )
+
+            if not all(isinstance(item, dict) for item in suggestions):
+                raise api_client.ApiUnavailable(
+                    "Unexpected AI suggestion format"
+                )
+
+            # Prefer a pending suggestion; otherwise show the latest decision.
+            ai_suggestion = next(
+                (
+                    item for item in suggestions
+                    if item.get("status") == "pending"
+                ),
+                suggestions[0] if suggestions else None,
+            )
+
+        except api_client.ApiUnavailable:
+            logger.warning(
+                "Could not retrieve AI suggestions for request %s",
+                reference,
+                exc_info=True,
+            )
+            ai_error = (
+                "AI suggestions are currently unavailable. "
+                "Triage this request by hand."
+            )
+
     return render(
         request,
         "dashboard/requests/detail.html",
@@ -130,8 +172,131 @@ def request_detail(request, reference):
             "request_id": reference,
             "support_request": support_request,
             "error": error,
+            "ai_suggestion": ai_suggestion,
+            "ai_error": ai_error,
+            "can_review_ai": _can_review_ai(request.user),
+            "category_choices": CATEGORIES,
+            "priority_choices": PRIORITIES,
         },
     )
+
+
+def _can_review_ai(user):
+    """Only coordinators and administrators can decide AI suggestions."""
+    return user.is_authenticated and role_of(user) in (COORDINATOR, ADMIN)
+
+
+def _ai_http_error(request, exc, *, generating=False):
+    """Translate API failures into staff-facing messages without exposing AI text."""
+    status = exc.response.status_code if exc.response is not None else None
+    if status == 409:
+        message = (
+            "A pending suggestion already exists. Review it below."
+            if generating else
+            "The decision conflicts with the current request or suggestion state. "
+            "Review the latest details before trying again."
+        )
+    elif status == 400:
+        message = "The AI action was rejected. Check the selected values."
+    elif status in (401, 403):
+        message = "You are not authorised to perform this AI action."
+    elif status == 404:
+        message = "The support request or AI suggestion was not found."
+    else:
+        message = (
+            "The AI suggestion is not available right now. Triage this request by hand."
+            if generating else
+            "The AI decision could not be confirmed. Review the latest details before retrying."
+        )
+    messages.error(request, message)
+
+
+@require_POST
+@login_required
+def ai_generate(request, reference):
+    """Ask Flask to generate and store an unconfirmed suggestion."""
+    try:
+        response = post(
+            f"/api/triage/requests/{reference}/suggestions", timeout=15
+        )
+        response.raise_for_status()
+        if response.status_code != 201:
+            raise requests.RequestException("Unexpected AI generation response")
+        messages.success(request, "AI suggestion generated. Review it before taking action.")
+    except requests.HTTPError as exc:
+        _ai_http_error(request, exc, generating=True)
+    except requests.RequestException:
+        logger.warning("AI generation unavailable for request %s", reference, exc_info=True)
+        messages.error(
+            request,
+            "The AI suggestion is not available right now. Triage this request by hand.",
+        )
+    return redirect("request_detail", reference=reference)
+
+
+@require_POST
+@login_required
+def ai_decide(request, reference, suggestion_id, action):
+    """Validate a staff decision and let Flask apply it to the confirmed request."""
+    if not _can_review_ai(request.user):
+        return HttpResponseForbidden("You are not authorised to review AI suggestions.")
+
+    if action not in ("approve", "edit", "reject"):
+        messages.error(request, "Invalid AI review action.")
+        return redirect("request_detail", reference=reference)
+
+    payload = {}
+    if action == "edit":
+        category = request.POST.get("category", "")
+        priority = request.POST.get("operational_priority", "")
+        if (
+            category not in [value for value, label in CATEGORIES]
+            or priority not in [value for value, label in PRIORITIES]
+        ):
+            messages.error(request, "Please select a valid category and priority.")
+            return redirect("request_detail", reference=reference)
+        payload = {"category": category, "operational_priority": priority}
+
+    path = f"/api/triage/suggestions/{suggestion_id}"
+    try:
+        # Verify ownership and current state; never trust a submitted suggestion ID.
+        response = get(path)
+        response.raise_for_status()
+        suggestion = response.json()
+        if (
+            not isinstance(suggestion, dict)
+            or suggestion.get("id") != suggestion_id
+            or suggestion.get("request_reference") != reference
+        ):
+            messages.error(request, "This AI suggestion does not belong to this request.")
+            return redirect("request_detail", reference=reference)
+        if suggestion.get("status") != "pending":
+            messages.error(request, "This AI suggestion has already been decided.")
+            return redirect("request_detail", reference=reference)
+        if action != "reject" and suggestion.get("medical_advice_flag") is not False:
+            messages.error(request, "This suggestion cannot be applied. Triage this request by hand.")
+            return redirect("request_detail", reference=reference)
+
+        # Approve and reject have no JSON body; edit sends only corrected fields.
+        kwargs = {"json": payload} if action == "edit" else {}
+        result = post(f"{path}/{action}", **kwargs)
+        result.raise_for_status()
+        if result.status_code != 200:
+            raise requests.RequestException("Unexpected AI decision response")
+        messages.success(request, {
+            "approve": "AI suggestion approved.",
+            "edit": "AI suggestion edited and accepted.",
+            "reject": "AI suggestion rejected.",
+        }[action])
+    except requests.HTTPError as exc:
+        _ai_http_error(request, exc)
+    except (requests.RequestException, ValueError):
+        logger.warning("AI decision unavailable for suggestion %s", suggestion_id, exc_info=True)
+        messages.error(
+            request,
+            "The AI decision could not be confirmed. Review the latest details before retrying.",
+        )
+    return redirect("request_detail", reference=reference)
 
 
 def request_create(request):
