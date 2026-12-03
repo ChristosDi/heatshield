@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Make a Booking | HeatShield
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-md-5 py-4">
+
+    <div class="mb-4">
+        <h1 class="h3 mb-1">Make a Booking</h1>
+        <p class="text-muted">
+            Allocate a cooling-centre place to an eligible support request.
+        </p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if booking_form_error %}
+        <div class="alert alert-danger">{{ booking_form_error }}</div>
+
+    {% elif not centres %}
+        <div class="alert alert-warning">
+            No open cooling centres with available capacity.
+        </div>
+
+    {% elif not available_requests %}
+        <div class="alert alert-info">
+            No eligible cooling-space support requests are available.
+        </div>
+
+    {% else %}
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3">Booking Information</h2>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label for="request_id" class="form-label fw-semibold">
+                            Support Request
+                        </label>
+
+                        <select name="request_id" id="request_id"
+                                class="form-select" required>
+                            <option value="" selected disabled>
+                                Select a support request
+                            </option>
+
+                            {% for item in available_requests %}
+                                <option value="{{ item.id }}">
+                                    {{ item.reference|default:item.id }}
+                                    — {{ item.status|title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="centre_id" class="form-label fw-semibold">
+                            Cooling Centre
+                        </label>
+
+                        <select name="centre_id" id="centre_id"
+                                class="form-select" required>
+                            <option value="" selected disabled>
+                                Select a cooling centre
+                            </option>
+
+                            {% for centre in centres %}
+                                <option value="{{ centre.id }}">
+                                    {{ centre.name }} — {{ centre.location }}
+                                    ({{ centre.free_places }} places available)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Create Booking
+                    </button>
+
+                    <a href="{% url 'cooling_centre_dashboard' %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

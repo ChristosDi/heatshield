@@ -708,7 +708,198 @@ def cooling_centre_create(request):
         },
     )
 
+def booking_create(request):
+    """Display and process bookings from the main navigation."""
 
+    centres = []
+    available_requests = []
+    booking_form_error = None
+
+    try:
+        # Retrieve cooling centres.
+        centres_response = get("/api/centres/")
+        centres_response.raise_for_status()
+        all_centres = centres_response.json()
+
+        # Retrieve support requests.
+        requests_response = get("/api/requests/")
+        requests_response.raise_for_status()
+        support_requests = requests_response.json()
+
+        # Retrieve existing bookings to prevent duplicate active bookings.
+        bookings_response = get("/api/bookings/")
+        bookings_response.raise_for_status()
+        all_bookings = bookings_response.json()
+
+        if not all(
+            isinstance(data, list)
+            for data in (all_centres, support_requests, all_bookings)
+        ):
+            raise ValueError("Unexpected API response format.")
+
+        active_statuses = {
+            "pending",
+            "approved",
+            "flagged",
+        }
+
+        active_request_ids = {
+            booking["request_id"]
+            for booking in all_bookings
+            if booking.get("status") in active_statuses
+        }
+
+        # Only open centres with available capacity can be selected.
+        centres = [
+            centre
+            for centre in all_centres
+            if centre.get("status") == "open"
+            and centre.get("free_places", 0) > 0
+        ]
+
+        # Only eligible cooling-space requests without an active booking.
+        available_requests = [
+            item
+            for item in support_requests
+            if item.get("category") == "cooling_space"
+            and item.get("status") in {"pending", "in_progress"}
+            and item.get("id") not in active_request_ids
+        ]
+
+    except requests.HTTPError:
+        logger.warning(
+            "Could not retrieve information for booking creation.",
+            exc_info=True,
+        )
+        booking_form_error = (
+            "Could not retrieve booking information. Please try again."
+        )
+
+    except (
+        requests.RequestException,
+        ValueError,
+        TypeError,
+        KeyError,
+    ):
+        logger.warning(
+            "Booking creation service unavailable or returned invalid data.",
+            exc_info=True,
+        )
+        booking_form_error = (
+            "The booking service is currently unavailable."
+        )
+
+    # Process booking submission.
+    if request.method == "POST":
+
+        if booking_form_error:
+            messages.error(request, booking_form_error)
+            return redirect("booking_create")
+
+        try:
+            request_id = int(request.POST.get("request_id", ""))
+            centre_id = int(request.POST.get("centre_id", ""))
+
+            if request_id < 1 or centre_id < 1:
+                raise ValueError
+
+        except (TypeError, ValueError):
+            messages.error(
+                request,
+                "Please select a valid support request and cooling centre.",
+            )
+            return redirect("booking_create")
+
+        eligible_request_ids = {
+            item["id"] for item in available_requests
+        }
+
+        available_centre_ids = {
+            centre["id"] for centre in centres
+        }
+
+        if request_id not in eligible_request_ids:
+            messages.error(
+                request,
+                "The selected support request is no longer eligible for booking.",
+            )
+            return redirect("booking_create")
+
+        if centre_id not in available_centre_ids:
+            messages.error(
+                request,
+                "The selected cooling centre is unavailable or has no free places.",
+            )
+            return redirect("booking_create")
+
+        try:
+            response = post(
+                "/api/bookings/",
+                json={
+                    "request_id": request_id,
+                    "centre_id": centre_id,
+                },
+            )
+            response.raise_for_status()
+
+            messages.success(
+                request,
+                "Booking created successfully.",
+            )
+
+        except requests.HTTPError as exc:
+
+            status_code = (
+                exc.response.status_code
+                if exc.response is not None
+                else None
+            )
+
+            error_messages = {
+                400: "The selected support request is invalid.",
+                401: "Authentication is required to create a booking.",
+                403: "You are not authorised to create a booking.",
+                404: "The support request or cooling centre was not found.",
+                409: "The cooling centre is closed or has reached full capacity.",
+            }
+
+            messages.error(
+                request,
+                error_messages.get(
+                    status_code,
+                    "The booking could not be created.",
+                ),
+            )
+
+            logger.warning(
+                "Booking creation failed for request %s and centre %s.",
+                request_id,
+                centre_id,
+                exc_info=True,
+            )
+
+        except requests.RequestException:
+            logger.warning(
+                "Booking API unavailable.",
+                exc_info=True,
+            )
+
+            messages.error(
+                request,
+                "The booking service is currently unavailable.",
+            )
+
+        return redirect("booking_create")
+
+    return render(
+        request,
+        "dashboard/bookings/create.html",
+        {
+            "centres": centres,
+            "available_requests": available_requests,
+            "booking_form_error": booking_form_error,
+        },
+    )
 
 def cooling_centre_details(request, centre_id):
     """Display cooling centre details, bookings and available requests."""
