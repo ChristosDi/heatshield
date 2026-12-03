@@ -19,10 +19,14 @@ class Booking(db.Model):
 
     # Foreign Keys
     request_id = db.Column(
-        db.Integer, db.ForeignKey("support_requests.id"), nullable=False
+        db.Integer,
+        db.ForeignKey("support_requests.id", ondelete="CASCADE"),
+        nullable=False,
     )
     centre_id = db.Column(
-        db.Integer, db.ForeignKey("cooling_centres.id"), nullable=False
+        db.Integer,
+        db.ForeignKey("cooling_centres.id", ondelete="CASCADE"),
+        nullable=False,
     )
 
     # Relationships

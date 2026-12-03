@@ -25,7 +25,7 @@ class AiSuggestion(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     request_id = db.Column(
-        db.Integer, db.ForeignKey("support_requests.id"), nullable=False, index=True
+        db.Integer, db.ForeignKey("support_requests.id", ondelete="CASCADE"), nullable=False, index=True
     )
     status = db.Column(db.String(20), nullable=False, default="pending")
     source = db.Column(db.String(10), nullable=False)  # "fake" or "real", so a mock is never mistaken for the AI
