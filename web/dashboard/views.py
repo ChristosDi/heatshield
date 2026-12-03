@@ -709,13 +709,16 @@ def cooling_centre_create(request):
     )
 
 
+
 def cooling_centre_details(request, centre_id):
-    """Display details of an individual cooling centre and its bookings."""
+    """Display cooling centre details, bookings and available requests."""
 
     centre = None
     error = None
     bookings = []
     bookings_error = None
+    booking_form_error = None
+    available_requests = []
 
     try:
         response = get(f"/api/centres/{centre_id}")
@@ -726,7 +729,11 @@ def cooling_centre_details(request, centre_id):
         areas_response.raise_for_status()
         areas = areas_response.json()
 
-        area_names = {area["id"]: area.get("name", "Unknown area") for area in areas}
+        area_names = {
+            area["id"]: area.get("name", "Unknown area")
+            for area in areas
+        }
+
         centre["area_name"] = area_names.get(
             centre.get("area_id"),
             "Not specified",
@@ -751,35 +758,82 @@ def cooling_centre_details(request, centre_id):
             exc_info=True,
         )
         error = "The cooling centre service is currently unavailable."
-    # Retrieve bookings included in the cooling centre response.
+
     if centre is not None and error is None:
         bookings = centre.get("bookings", [])
 
-        if bookings:
-            try:
-                requests_response = get("/api/requests/")
-                requests_response.raise_for_status()
-                support_requests = requests_response.json()
+        # Retrieve support requests, even when no bookings exist.
+        try:
+            requests_response = get("/api/requests/")
+            requests_response.raise_for_status()
+            support_requests = requests_response.json()
 
-                requests_by_id = {
-                    item["id"]: item
-                    for item in support_requests
+            requests_by_id = {
+                item["id"]: item
+                for item in support_requests
+            }
+
+            for booking in bookings:
+                booking["support_request"] = requests_by_id.get(
+                    booking["request_id"]
+                )
+
+        except (requests.RequestException, ValueError, KeyError):
+            logger.warning(
+                "Could not retrieve support requests for centre %s",
+                centre_id,
+                exc_info=True,
+            )
+
+            if bookings:
+                bookings_error = (
+                    "Could not retrieve the linked support request details."
+                )
+
+            booking_form_error = (
+                "Could not retrieve support requests for booking creation."
+            )
+
+        else:
+            # Exclude requests which already have an active booking.
+            try:
+                all_bookings_response = get("/api/bookings/")
+                all_bookings_response.raise_for_status()
+                all_bookings = all_bookings_response.json()
+
+                active_statuses = {
+                    "pending",
+                    "approved",
+                    "flagged",
                 }
 
-                for booking in bookings:
-                    booking["support_request"] = requests_by_id.get(
-                        booking["request_id"]
-                    )
+                active_request_ids = {
+                    booking["request_id"]
+                    for booking in all_bookings
+                    if booking.get("status") in active_statuses
+                }
 
-            except requests.RequestException:
+                available_requests = [
+                    item
+                    for item in support_requests
+                    if item.get("category") == "cooling_space"
+                    and item.get("status") in {
+                        "pending",
+                        "in_progress",
+                    }
+                    and item.get("id") not in active_request_ids
+                ]
+
+            except (requests.RequestException, ValueError, KeyError):
                 logger.warning(
-                    "Could not retrieve linked support requests "
-                    "for cooling centre %s",
+                    "Could not retrieve existing bookings for centre %s",
                     centre_id,
                     exc_info=True,
                 )
-                bookings_error = (
-                    "Could not retrieve the linked support request details."
+
+                booking_form_error = (
+                    "Could not check existing bookings. "
+                    "Please try again later."
                 )
 
     booked_places = (
@@ -789,18 +843,99 @@ def cooling_centre_details(request, centre_id):
     )
 
     return render(
-    request,
-    "dashboard/cooling_centres/details.html",
-    {
-        "centre_id": centre_id,
-        "centre": centre,
-        "error": error,
-        "bookings": bookings,
-        "bookings_error": bookings_error,
-        "booked_places": booked_places,
-        "statuses": STATUSES,
-    },
-)
+        request,
+        "dashboard/cooling_centres/details.html",
+        {
+            "centre_id": centre_id,
+            "centre": centre,
+            "error": error,
+            "bookings": bookings,
+            "bookings_error": bookings_error,
+            "booked_places": booked_places,
+            "statuses": STATUSES,
+            "available_requests": available_requests,
+            "booking_form_error": booking_form_error,
+        },
+    )
+
+
+@require_POST
+def cooling_centre_create_booking(request, centre_id):
+    """Create a booking for an eligible cooling-space support request."""
+
+    raw_request_id = request.POST.get("request_id", "").strip()
+
+    try:
+        request_id = int(raw_request_id)
+
+        if request_id < 1:
+            raise ValueError
+
+    except (TypeError, ValueError):
+        messages.error(
+            request,
+            "Please select a valid support request.",
+        )
+        return redirect("cooling_centre_details", centre_id)
+
+    try:
+        response = post(
+            "/api/bookings/",
+            json={
+                "request_id": request_id,
+                "centre_id": centre_id,
+            },
+        )
+        response.raise_for_status()
+
+        messages.success(
+            request,
+            "Booking created successfully.",
+        )
+
+    except requests.HTTPError as exc:
+        status_code = (
+            exc.response.status_code
+            if exc.response is not None
+            else None
+        )
+
+        error_messages = {
+            400: "The selected support request is invalid.",
+            401: "Authentication is required to create a booking.",
+            403: "You are not authorised to create a booking.",
+            404: "The support request or cooling centre was not found.",
+            409: "The cooling centre is closed or has reached full capacity.",
+        }
+
+        messages.error(
+            request,
+            error_messages.get(
+                status_code,
+                "The booking could not be created.",
+            ),
+        )
+
+        logger.warning(
+            "Booking creation failed for centre %s and request %s",
+            centre_id,
+            request_id,
+            exc_info=True,
+        )
+
+    except requests.RequestException:
+        logger.warning(
+            "Booking API unavailable for centre %s",
+            centre_id,
+            exc_info=True,
+        )
+
+        messages.error(
+            request,
+            "The booking service is currently unavailable.",
+        )
+
+    return redirect("cooling_centre_details", centre_id)
 
 
 @require_POST
