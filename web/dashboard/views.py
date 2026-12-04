@@ -12,12 +12,13 @@ from staff.roles import ADMIN, COORDINATOR, role_of
 from . import api_client
 from .api_client import delete, get, patch, post
 from .constants import CATEGORIES, PRIORITIES, STATUSES
+from .home_analytics import load_summary, status_distribution
 
 logger = logging.getLogger(__name__)
 
 
 def home(request):
-    """Home page: the signed-in staff member's role and the support request counts."""
+    """Show the staff role, request counts and operational analytics."""
     try:
         counts = api_client.request_counts()
     except api_client.ApiUnavailable:
@@ -26,7 +27,12 @@ def home(request):
     return render(
         request,
         "dashboard/home.html",
-        {"role": role_of(request.user), "counts": counts},
+        {
+            "role": role_of(request.user),
+            "counts": counts,
+            "status_distribution": status_distribution(counts),
+            "operational_summary": load_summary(),
+        },
     )
 
 def request_dashboard(request):

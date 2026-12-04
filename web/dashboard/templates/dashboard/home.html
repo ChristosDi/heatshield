@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% block title %}Dashboard | HeatShield{% endblock %}
 {% block content %}
 <div class="hs-home container-fluid">
@@ -75,6 +76,99 @@
       <p class="mb-0">The request counts can't be loaded right now. Check that the Flask API is running, then refresh the page.</p>
     </div>
     {% endif %}
+  </section>
+
+  <section class="hs-analytics mb-4" aria-labelledby="analytics-heading">
+    <div class="hs-section-heading">
+      <div>
+        <h2 id="analytics-heading">Operational insights</h2>
+        <p>Latest figures from the API at page load. Refresh to update.</p>
+      </div>
+      <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm">Refresh dashboard</a>
+    </div>
+    {% if operational_summary %}
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-6">
+        <article class="hs-analytics-card h-100" aria-labelledby="hs-availability-heading">
+          <h3 id="hs-availability-heading">Cooling centre availability</h3>
+          <p class="hs-analytics-note">Open centres only</p>
+          {% with occupancy=operational_summary.occupancy %}
+            {% if occupancy.capacity %}
+              <p class="hs-analytics-value">{{ occupancy.available }} <span> / {{ occupancy.capacity }} places</span></p>
+              {% if occupancy.over_capacity %}
+                <p class="text-danger fw-semibold">Booked places exceed capacity.</p>
+              {% else %}
+                <p class="hs-analytics-note">{{ occupancy.available }} free · {{ occupancy.booked }} booked</p>
+                <meter class="hs-meter" min="0" max="{{ occupancy.capacity|unlocalize }}" value="{{ occupancy.available|unlocalize }}" aria-label="Available places at open centres">{{ occupancy.available }} of {{ occupancy.capacity }}</meter>
+              {% endif %}
+            {% else %}
+              <p class="hs-analytics-note">No open-centre capacity recorded.</p>
+              {% if occupancy.over_capacity %}<p class="text-danger fw-semibold">Booked places exceed capacity.</p>{% endif %}
+            {% endif %}
+          {% endwith %}
+          <a class="hs-analytics-link" href="{% url 'cooling_centre_dashboard' %}">View cooling centres &rarr;</a>
+        </article>
+      </div>
+      <div class="col-12 col-lg-6">
+        <article class="hs-analytics-card h-100" aria-labelledby="hs-wait-heading">
+          <h3 id="hs-wait-heading">Open-request waiting times</h3>
+          <p class="hs-analytics-note">Pending and in-progress requests only</p>
+          <dl class="hs-wait-grid mb-0">
+            <div><dt>Average waiting time</dt><dd>{{ operational_summary.average_wait }}</dd></div>
+            <div><dt>Longest waiting time</dt><dd>{{ operational_summary.longest_wait }}</dd></div>
+          </dl>
+          <a class="hs-analytics-link" href="{% url 'reports' %}">View full reports &rarr;</a>
+        </article>
+      </div>
+    </div>
+    {% else %}
+      <p class="alert alert-warning" role="alert">Operational summary is currently unavailable. Refresh to try again.</p>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <article class="hs-analytics-card h-100" aria-labelledby="hs-demand-heading">
+          <h3 id="hs-demand-heading">Support demand by category</h3>
+          <p class="hs-analytics-note">All request statuses. Select a category to view matching requests.</p>
+          {% if operational_summary %}
+            <ul class="hs-analytics-rows list-unstyled mb-0">
+              {% for row in operational_summary.categories %}
+                <li>
+                  <div class="hs-analytics-row">
+                    {% if row.filter %}<a href="{% url 'request_dashboard' %}?category={{ row.filter|urlencode }}">{{ row.name }}</a>{% else %}<span>{{ row.name }}</span>{% endif %}
+                    <strong>{{ row.count }}</strong>
+                  </div>
+                  <meter class="hs-meter hs-demand-meter" min="0" max="{{ operational_summary.category_max|unlocalize }}" value="{{ row.count|unlocalize }}" aria-label="{{ row.name }} requests, relative to the largest category">{{ row.count }}</meter>
+                </li>
+              {% empty %}<li>No requests recorded.</li>{% endfor %}
+            </ul>
+          {% else %}<p class="hs-analytics-note mb-0">Category figures unavailable.</p>{% endif %}
+        </article>
+      </div>
+      <div class="col-12 col-lg-6">
+        <article class="hs-analytics-card h-100" aria-labelledby="hs-distribution-heading">
+          <h3 id="hs-distribution-heading">Request status distribution</h3>
+          <p class="hs-analytics-note">Outstanding includes pending and in-progress requests.</p>
+          {% if status_distribution %}
+            {% if status_distribution.total %}
+              <div class="hs-distribution-layout">
+                <div class="hs-donut" aria-hidden="true" style="--hs-outstanding-end: {{ status_distribution.outstanding_end|unlocalize }}%; --hs-completed-end: {{ status_distribution.completed_end|unlocalize }}%;">
+                  <div><strong>{{ status_distribution.total }}</strong><span>Total requests</span></div>
+                </div>
+                <ul class="hs-analytics-rows list-unstyled mb-0">
+                  {% for row in status_distribution.rows %}
+                    <li class="hs-analytics-row">
+                      <span class="hs-chart-key hs-chart-key-{{ row.colour }}" aria-hidden="true"></span>
+                      {% if row.filter %}<a href="{% url 'request_dashboard' %}?status={{ row.filter|urlencode }}">{{ row.label }}</a>{% else %}<span>{{ row.label }}</span>{% endif %}
+                      <strong>{{ row.count }}</strong>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% else %}<p class="hs-analytics-note mb-0">No requests recorded.</p>{% endif %}
+          {% else %}<p class="hs-analytics-note mb-0">Status distribution unavailable.</p>{% endif %}
+        </article>
+      </div>
+    </div>
   </section>
 
   <section aria-labelledby="actions-heading">
