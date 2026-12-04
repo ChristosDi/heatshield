@@ -321,3 +321,28 @@
   .hs-donut { margin: 0 auto; }
   .hs-analytics-row a, .hs-analytics-link { min-height: 44px; display: inline-flex; align-items: center; }
 }
+
+/* Phase 10: read-only operational attention indicators. */
+.hs-attention-priority { border-top: 3px solid; }
+.hs-attention-urgent { border-top-color: #b91c1c; }
+.hs-attention-high { border-top-color: #b45309; }
+.hs-attention-number { font-size: clamp(2rem, 3vw, 2.5rem); line-height: 1.15; font-weight: 750; font-variant-numeric: tabular-nums; margin: 12px 0 6px; }
+.hs-attention-urgent .hs-attention-number { color: #991b1b; }
+.hs-attention-high .hs-attention-number { color: #92400e; }
+.hs-attention-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.hs-attention-links a, .hs-attention-record a { color: #1e3a5f; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.hs-attention-list li { padding: 12px 0; }
+.hs-attention-list li + li { border-top: 1px solid var(--hs-border); }
+.hs-attention-record, .hs-attention-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.hs-attention-record a { min-width: 0; font-size: .92rem; }
+.hs-attention-meta { color: var(--hs-muted); font-size: .83rem; margin-top: 5px; }
+.hs-attention-tag { font-size: .75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+.hs-attention-tag-urgent { color: #991b1b; background: #fee2e2; }
+.hs-attention-tag-high { color: #92400e; background: #fef3c7; }
+.hs-attention-tag-normal { color: #3730a3; background: #e0e7ff; }
+.hs-attention-tag-low { color: #334155; background: #f1f5f9; }
+.hs-attention-clear { color: #065f46; background: #ecfdf5; border-radius: 8px; padding: 12px; font-size: .9rem; }
+@media (max-width: 575.98px) {
+  .hs-attention-links a, .hs-attention-record a { display: inline-flex; align-items: center; min-height: 44px; }
+  .hs-attention-links { gap: 4px 16px; }
+}

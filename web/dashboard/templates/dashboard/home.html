@@ -78,6 +78,84 @@
     {% endif %}
   </section>
 
+  <section class="hs-attention mb-4" aria-labelledby="attention-heading">
+    <div class="hs-section-heading">
+      <div>
+        <h2 id="attention-heading">Attention required</h2>
+        <p>Prioritise open requests and monitor capacity. Figures update on page load.</p>
+      </div>
+      <a href="{% url 'request_dashboard' %}" class="btn btn-outline-secondary btn-sm">View requests</a>
+    </div>
+    {% if request_attention is not None %}
+    <div class="row g-3 mb-3">
+      {% for priority in request_attention.priorities %}
+      <div class="col-12 col-md-6">
+        <article class="hs-analytics-card hs-attention-priority hs-attention-{{ priority.key }} h-100">
+          <h3>{{ priority.label }} outstanding</h3>
+          <p class="hs-attention-number">{{ priority.total }}</p>
+          <p class="hs-analytics-note">{{ priority.label }} priority · pending and in progress only</p>
+          <div class="hs-attention-links">
+            <a href="{% url 'request_dashboard' %}?priority={{ priority.key }}&amp;status=pending" aria-label="View {{ priority.label|lower }} pending requests">Pending ({{ priority.pending }})</a>
+            <a href="{% url 'request_dashboard' %}?priority={{ priority.key }}&amp;status=in_progress" aria-label="View {{ priority.label|lower }} in-progress requests">In progress ({{ priority.in_progress }})</a>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-warning" role="alert">Request attention indicators are currently unavailable.</div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <article class="hs-analytics-card h-100" aria-labelledby="longest-waiting-heading">
+          <h3 id="longest-waiting-heading">Longest-waiting requests</h3>
+          <p class="hs-analytics-note">Up to five oldest pending or in-progress requests.</p>
+          {% if request_attention is None %}
+          <p class="hs-analytics-note mb-0">Waiting list unavailable.</p>
+          {% elif request_attention.longest_waiting %}
+          <ul class="hs-attention-list list-unstyled mb-0">
+            {% for item in request_attention.longest_waiting %}
+            <li>
+              <div class="hs-attention-record">
+                <a href="{% url 'request_detail' item.reference %}">{{ item.reference }}</a>
+                <span class="hs-attention-tag hs-attention-tag-{{ item.priority_key }}">{{ item.priority }}</span>
+              </div>
+              <div class="hs-attention-meta"><span>{{ item.status }}</span><strong>{{ item.waiting }}</strong></div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="hs-analytics-note mb-0">No outstanding requests.</p>
+          {% endif %}
+        </article>
+      </div>
+      <div class="col-12 col-lg-6">
+        <article class="hs-analytics-card h-100" aria-labelledby="capacity-alert-heading">
+          <h3 id="capacity-alert-heading">Cooling centre capacity alerts</h3>
+          <p class="hs-analytics-note">Open centres only · warning at 80% occupancy.</p>
+          {% if capacity_alerts is None %}
+          <div class="alert alert-warning mb-0" role="alert">Capacity alerts are currently unavailable.</div>
+          {% elif capacity_alerts %}
+          <ul class="hs-attention-list list-unstyled mb-0">
+            {% for centre in capacity_alerts %}
+            <li>
+              <div class="hs-attention-record">
+                <a href="{% url 'cooling_centre_details' centre.id %}">{{ centre.name }}</a>
+                <span class="hs-attention-tag hs-attention-tag-{{ centre.severity }}">{{ centre.label }}</span>
+              </div>
+              <div class="hs-attention-meta"><span>{{ centre.booked }} / {{ centre.capacity }} booked</span><strong>{% if centre.free < 0 %}{{ centre.free }} reported free{% else %}{{ centre.free }} free{% endif %}</strong></div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="hs-attention-clear mb-0">No open centres approaching full capacity.</p>
+          {% endif %}
+          <a class="hs-analytics-link" href="{% url 'cooling_centre_dashboard' %}">View cooling centres &rarr;</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="hs-analytics mb-4" aria-labelledby="analytics-heading">
     <div class="hs-section-heading">
       <div>

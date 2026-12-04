@@ -13,6 +13,7 @@ from . import api_client
 from .api_client import delete, get, patch, post
 from .constants import CATEGORIES, PRIORITIES, STATUSES
 from .home_analytics import load_summary, status_distribution
+from .home_attention import load_request_attention, load_capacity_alerts
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,8 @@ def home(request):
             "counts": counts,
             "status_distribution": status_distribution(counts),
             "operational_summary": load_summary(),
+            "request_attention": load_request_attention(),
+            "capacity_alerts": load_capacity_alerts(),
         },
     )
 
