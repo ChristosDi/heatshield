@@ -6,7 +6,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 px-md-5 py-4">
+<div class="container-fluid hs-final-page hs-centre-detail">
 
   <a href="{% url 'cooling_centre_dashboard' %}"
      class="text-decoration-none">
@@ -33,6 +33,7 @@
 
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-3 mb-4">
       <div>
+        <p class="hs-eyebrow mt-3">COOLING NETWORK</p>
         <h1 class="h3 mt-2 mb-1">{{ centre.name }}</h1>
         <p class="text-muted mb-0">Cooling centre details</p>
       </div>
@@ -48,8 +49,18 @@
       <div class="card-body p-3 p-md-4">
 
         <h2 class="h5 mb-3">Centre Information</h2>
+        <div class="hs-centre-metrics mb-4">
+          <div><span>Total capacity</span><strong>{{ centre.capacity }}</strong></div>
+          <div><span>Booked places</span><strong>{{ booked_places }}</strong></div>
+          <div><span>{% if centre.status == 'open' %}Available places{% else %}Reported free places{% endif %}</span><strong>{{ centre.free_places }}</strong></div>
+        </div>
+        {% if centre.capacity > 0 %}
+          <p class="small fw-semibold mb-1">Booked capacity</p>
+          <meter class="hs-meter hs-meter-booked" min="0" max="{{ centre.capacity }}" value="{{ booked_places }}" aria-label="Booked capacity at {{ centre.name }}"></meter>
+        {% endif %}
+        {% if centre.status != 'open' %}<p class="small text-muted mt-2">Closed centres cannot accept new bookings.</p>{% endif %}
 
-        <dl class="row mb-0">
+        <dl class="row mb-0 mt-3 hs-centre-fields">
 
           <dt class="col-5 col-md-3">Status</dt>
           <dd class="col-7 col-md-9">
@@ -70,14 +81,7 @@
             {{ centre.area_name|default:'Not specified' }}
           </dd>
 
-          <dt class="col-5 col-md-3">Capacity</dt>
-          <dd class="col-7 col-md-9">{{ centre.capacity }}</dd>
 
-          <dt class="col-5 col-md-3">Booked places</dt>
-          <dd class="col-7 col-md-9">{{ booked_places }}</dd>
-
-          <dt class="col-5 col-md-3">Available places</dt>
-          <dd class="col-7 col-md-9">{{ centre.free_places }}</dd>
 
         </dl>
       </div>
@@ -199,7 +203,7 @@
         <!-- Desktop bookings table -->
         <div class="card shadow-sm d-none d-md-block">
 
-          <div class="table-responsive">
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Linked bookings table">
 
             <table class="table table-hover align-middle mb-0">
 

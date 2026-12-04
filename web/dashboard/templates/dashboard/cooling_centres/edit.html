@@ -5,10 +5,12 @@
 {% endblock %}
 
 {% block content %}
-  <div class="container-fluid px-3 px-md-5 py-4">
+  <div class="container-fluid hs-final-page hs-form-page">
     <div class="mb-4">
       <a href="{% url 'cooling_centre_details' centre.id %}" class="text-decoration-none">&larr; Back to centre details</a>
-      <h1 class="h3 mt-2">Edit Cooling Centre</h1>
+      <p class="hs-eyebrow">COOLING NETWORK</p>
+        <h1 class="h3 mt-2">Edit Cooling Centre</h1>
+        <p class="text-muted mb-0">Update the centre’s location, capacity and operating status.</p>
     </div>
 
     {% if error %}
@@ -52,7 +54,7 @@
               <label class="form-check-label" for="use_existing_area">Choose an existing area</label>
             </div>
 
-            <select class="form-select mb-3" id="area_id" name="area_id">
+            <select aria-label="Existing area" class="form-select mb-3" id="area_id" name="area_id">
               <option value="">Select an area</option>
               {% for area in areas %}
                 {% if area.id == centre.area_id %}
@@ -72,7 +74,7 @@
               <label class="form-check-label" for="add_new_area">Add a new area</label>
             </div>
 
-            <input type="text" class="form-control" id="new_area_name" name="new_area_name" placeholder="New area name" value="{{ centre.new_area_name|default:'' }}" />
+            <input type="text" class="form-control" id="new_area_name" name="new_area_name" aria-label="New area name" placeholder="New area name" value="{{ centre.new_area_name|default:'' }}" />
           </div>
 
           <div class="mb-3">
@@ -113,6 +115,8 @@
       const areaSelect = document.getElementById('area_id')
       const newAreaInput = document.getElementById('new_area_name')
     
+      if (!existingRadio || !newRadio || !areaSelect || !newAreaInput) return
+
       function updateAreaFields() {
         const addingNewArea = newRadio.checked
     

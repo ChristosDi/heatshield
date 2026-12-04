@@ -1,34 +1,43 @@
-<section class="card shadow-sm border-warning" aria-labelledby="ai-suggestion-heading">
+<section class="card hs-detail-panel hs-ai-panel" aria-labelledby="ai-suggestion-heading">
     <div class="card-body text-break">
-        <h2 id="ai-suggestion-heading" class="h5 mb-3">
+        <div class="hs-detail-kicker">AI-ASSISTED TRIAGE</div>
+        <h2 id="ai-suggestion-heading" class="h5 mb-2">
             {% if ai_suggestion and ai_suggestion.status != 'pending' %}
                 AI suggestion - review record
             {% else %}
                 AI suggestion - not confirmed
             {% endif %}
         </h2>
-        <p class="text-muted">AI suggestions are advisory. Staff must review them before changing the confirmed request.</p>
+        <p class="hs-detail-intro">AI suggestions are advisory. Staff must review them before changing the confirmed request.</p>
 
         {% if ai_error %}
             <div class="alert alert-warning" role="alert">{{ ai_error }}</div>
         {% elif ai_suggestion %}
             <div class="d-flex flex-wrap gap-2 mb-3">
                 {% if ai_suggestion.source == 'fake' %}
-                    <span class="badge text-bg-secondary">Mock</span>
+                    <span class="hs-detail-badge hs-source-mock">Mock</span>
                 {% else %}
-                    <span class="badge text-bg-secondary">AI</span>
+                    <span class="hs-detail-badge hs-source-ai">AI</span>
                 {% endif %}
-                <span class="badge text-bg-light border">{{ ai_suggestion.status|capfirst }}</span>
+                <span class="hs-detail-badge hs-review-{{ ai_suggestion.status }}">{{ ai_suggestion.status|capfirst }}</span>
             </div>
 
             {% if ai_suggestion.medical_advice_flag == False %}
-                <dl class="mb-3">
+                <dl class="mb-3 hs-ai-fields">
                     <dt>Summary</dt>
                     <dd>{{ ai_suggestion.summary }}</dd>
                     <dt>Suggested category</dt>
-                    <dd>{{ ai_suggestion.suggested_category }}</dd>
+                    <dd>{% if ai_suggestion.suggested_category == 'cooling_space' %}Cooling space{% elif ai_suggestion.suggested_category == 'welfare_visit' %}Welfare visit{% elif ai_suggestion.suggested_category == 'practical_assistance' %}Practical assistance{% else %}{{ ai_suggestion.suggested_category|default:"Not provided" }}{% endif %}
+                        {% if ai_suggestion.status == 'pending' and support_request.category and support_request.category != ai_suggestion.suggested_category %}
+                            <span class="hs-proposed-change">Current: {% if support_request.category == 'cooling_space' %}Cooling space{% elif support_request.category == 'welfare_visit' %}Welfare visit{% elif support_request.category == 'practical_assistance' %}Practical assistance{% else %}{{ support_request.category|default:"Not provided" }}{% endif %} &rarr; proposed change</span>
+                        {% endif %}
+                    </dd>
                     <dt>Suggested priority</dt>
-                    <dd>{{ ai_suggestion.suggested_priority }}</dd>
+                    <dd><span class="hs-detail-badge hs-detail-priority-{{ ai_suggestion.suggested_priority }}">{% if ai_suggestion.suggested_priority == 'urgent' %}Urgent{% elif ai_suggestion.suggested_priority == 'high' %}High{% elif ai_suggestion.suggested_priority == 'normal' %}Normal{% elif ai_suggestion.suggested_priority == 'low' %}Low{% else %}{{ ai_suggestion.suggested_priority|default:"Not provided" }}{% endif %}</span>
+                        {% if ai_suggestion.status == 'pending' and support_request.operational_priority and support_request.operational_priority != ai_suggestion.suggested_priority %}
+                            <span class="hs-proposed-change">Current: {% if support_request.operational_priority == 'urgent' %}Urgent{% elif support_request.operational_priority == 'high' %}High{% elif support_request.operational_priority == 'normal' %}Normal{% elif support_request.operational_priority == 'low' %}Low{% else %}{{ support_request.operational_priority|default:"Not provided" }}{% endif %} &rarr; proposed change</span>
+                        {% endif %}
+                    </dd>
                     <dt>Rationale</dt>
                     <dd>{{ ai_suggestion.rationale }}</dd>
                     <dt>Support option</dt>
@@ -54,11 +63,12 @@
             {% if ai_suggestion.status == 'pending' %}
                 {% if can_review_ai %}
                     {% if ai_suggestion.medical_advice_flag == False %}
+                        <p class="hs-review-note">Review the proposed values and rationale before approving. The confirmed request changes only when a decision is saved.</p>
                         <form method="post" action="{% url 'ai_decide' request_id ai_suggestion.id 'approve' %}" class="mb-3">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-success w-100">Approve</button>
                         </form>
-                        <details class="border rounded p-3 mb-3">
+                        <details class="hs-ai-edit border rounded p-3 mb-3">
                             <summary class="fw-semibold">Edit suggestion</summary>
                             <form method="post" action="{% url 'ai_decide' request_id ai_suggestion.id 'edit' %}" class="mt-3">
                                 {% csrf_token %}
@@ -91,7 +101,7 @@
                 <p class="mb-0">A decision has been recorded. Refer to the confirmed request for the current values.</p>
             {% endif %}
         {% else %}
-            <p>No AI suggestion has been generated for this request.</p>
+            <p class="hs-ai-empty">No AI suggestion has been generated for this request.</p>
         {% endif %}
 
         {% if not ai_error %}

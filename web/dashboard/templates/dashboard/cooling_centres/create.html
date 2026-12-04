@@ -5,9 +5,13 @@
 {% endblock %}
 
 {% block content %}
-  <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h1 class="h3 mb-0">Create Cooling Centre</h1>
+  <div class="container-fluid hs-final-page hs-form-page">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+      <p class="hs-eyebrow">COOLING NETWORK</p>
+        <h1 class="h3 mb-0">Create Cooling Centre</h1>
+        <p class="text-muted mb-0">Register a centre and its operational capacity.</p>
+      </div>
       <a href="{% url 'cooling_centre_dashboard' %}" class="btn btn-outline-secondary">Back to centres</a>
     </div>
 
@@ -47,7 +51,7 @@
 
           <input type="hidden" name="add_new_area" id="add_new_area" value="no" />
 
-          <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="toggle-area">+ Add new area</button>
+          <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="toggle-area" aria-controls="new-area-fields" aria-expanded="false">+ Add new area</button>
 
           <div id="new-area-fields" class="border rounded p-3 mt-3" hidden>
             <label for="new_area_name" class="form-label">New area name</label>
@@ -92,6 +96,7 @@
           areaSelect.required = false
           newAreaName.required = true
           addNewArea.value = 'yes'
+          toggleButton.setAttribute('aria-expanded', 'true')
           toggleButton.textContent = 'Choose existing area instead'
         } else {
           existingFields.hidden = false
@@ -99,6 +104,7 @@
           areaSelect.required = true
           newAreaName.required = false
           addNewArea.value = 'no'
+          toggleButton.setAttribute('aria-expanded', 'false')
           toggleButton.textContent = '+ Add new area'
         }
       })

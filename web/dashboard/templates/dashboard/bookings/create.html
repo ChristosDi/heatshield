@@ -5,9 +5,10 @@ Make a Booking | HeatShield
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 px-md-5 py-4">
+<div class="container-fluid hs-final-page hs-form-page">
 
     <div class="mb-4">
+        <p class="hs-eyebrow">PLACE ALLOCATION</p>
         <h1 class="h3 mb-1">Make a Booking</h1>
         <p class="text-muted">
             Allocate a cooling-centre place to an eligible support request.
@@ -23,15 +24,15 @@ Make a Booking | HeatShield
     {% endif %}
 
     {% if booking_form_error %}
-        <div class="alert alert-danger">{{ booking_form_error }}</div>
+        <div class="alert alert-danger" role="alert">{{ booking_form_error }}</div>
 
     {% elif not centres %}
-        <div class="alert alert-warning">
+        <div class="alert alert-warning" role="alert">
             No open cooling centres with available capacity.
         </div>
 
     {% elif not available_requests %}
-        <div class="alert alert-info">
+        <div class="alert alert-info" role="status">
             No eligible cooling-space support requests are available.
         </div>
 
@@ -40,6 +41,10 @@ Make a Booking | HeatShield
             <div class="card-body p-4">
 
                 <h2 class="h5 mb-3">Booking Information</h2>
+                <div class="hs-form-note mb-4">
+                    Only eligible cooling-space requests and open centres with free places are listed.
+                    Availability is checked again when you submit.
+                </div>
 
                 <form method="post">
                     {% csrf_token %}
@@ -84,6 +89,7 @@ Make a Booking | HeatShield
                         </select>
                     </div>
 
+                    <div class="d-flex flex-wrap gap-2 hs-form-actions">
                     <button type="submit" class="btn btn-primary">
                         Create Booking
                     </button>
@@ -93,6 +99,7 @@ Make a Booking | HeatShield
                         Cancel
                     </a>
 
+                </div>
                 </form>
             </div>
         </div>

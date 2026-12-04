@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Reports | HeatShield{% endblock %}
 {% block content %}
-<div class="container-fluid px-3 px-md-5 py-4">
+<div class="container-fluid hs-final-page hs-reports-page">
   <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
     <div>
+      <p class="hs-eyebrow">SERVICE INTELLIGENCE</p>
       <h1 class="h3 mb-1">Heatwave support reports</h1>
       <p class="text-muted mb-0">Demand, cooling-centre occupancy and open-request waiting times.</p>
     </div>
@@ -21,26 +22,27 @@
       <div class="col-12 col-md-6">
         <div class="card shadow-sm h-100"><div class="card-body">
           <h3 class="h6 text-muted">Average waiting time</h3>
-          <p class="h4 mb-0">{{ summary.average_wait }}</p>
+          <p class="h4 hs-report-value mb-0">{{ summary.average_wait }}</p>
         </div></div>
       </div>
       <div class="col-12 col-md-6">
         <div class="card shadow-sm h-100"><div class="card-body">
           <h3 class="h6 text-muted">Longest waiting time</h3>
-          <p class="h4 mb-0">{{ summary.longest_wait }}</p>
+          <p class="h4 hs-report-value mb-0">{{ summary.longest_wait }}</p>
         </div></div>
       </div>
     </div>
     <h2 class="h5 mb-3">Support request demand</h2>
-    <p class="text-muted small">Counts include all recorded request statuses.</p>
+    <p class="text-muted small">Counts include all recorded request statuses. Bars compare counts within each breakdown.</p>
     <div class="row g-3 mb-4">
       <div class="col-12 col-lg-6">
         <div class="card shadow-sm h-100"><div class="card-body">
           <h3 class="h6">Requests by area</h3>
           <table class="table mb-0"><thead><tr><th scope="col">Area</th><th scope="col" class="text-end">Requests</th></tr></thead><tbody>
+            {% with largest=summary.areas|dictsortreversed:"count"|first %}
             {% for row in summary.areas %}
-              <tr><td class="text-break">{{ row.name }}</td><td class="text-end">{{ row.count }}</td></tr>
-            {% empty %}<tr><td colspan="2">No requests recorded.</td></tr>{% endfor %}
+              <tr><td class="text-break">{{ row.name }}{% if largest.count > 0 %}<meter class="hs-meter hs-demand-meter" min="0" max="{{ largest.count }}" value="{{ row.count }}" aria-hidden="true"></meter>{% endif %}</td><td class="text-end fw-semibold">{{ row.count }}</td></tr>
+            {% empty %}<tr><td colspan="2">No requests recorded.</td></tr>{% endfor %}{% endwith %}
           </tbody></table>
         </div></div>
       </div>
@@ -48,9 +50,10 @@
         <div class="card shadow-sm h-100"><div class="card-body">
           <h3 class="h6">Requests by category</h3>
           <table class="table mb-0"><thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Requests</th></tr></thead><tbody>
+            {% with largest=summary.categories|dictsortreversed:"count"|first %}
             {% for row in summary.categories %}
-              <tr><td class="text-break">{{ row.name }}</td><td class="text-end">{{ row.count }}</td></tr>
-            {% empty %}<tr><td colspan="2">No requests recorded.</td></tr>{% endfor %}
+              <tr><td class="text-break">{{ row.name }}{% if largest.count > 0 %}<meter class="hs-meter hs-demand-meter" min="0" max="{{ largest.count }}" value="{{ row.count }}" aria-hidden="true"></meter>{% endif %}</td><td class="text-end fw-semibold">{{ row.count }}</td></tr>
+            {% empty %}<tr><td colspan="2">No requests recorded.</td></tr>{% endfor %}{% endwith %}
           </tbody></table>
         </div></div>
       </div>

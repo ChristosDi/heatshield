@@ -4,22 +4,23 @@
 
 {% block content %}
 
-<div class="container-fluid px-3 px-md-5 py-4">
+<div class="container-fluid hs-detail-page">
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb mb-0">
             <li class="breadcrumb-item">
                 <a href="{% url 'request_dashboard' %}">Support Requests</a>
             </li>
-            <li class="breadcrumb-item active">
+            <li class="breadcrumb-item active" aria-current="page">
                 Request #{{ request_id }}
             </li>
         </ol>
     </nav>
 
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+    <div class="hs-detail-heading d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
-            <h1 class="h3 mb-1">Support Request #{{ request_id }}</h1>
+            <p class="hs-eyebrow">CASE MANAGEMENT</p>
+            <h1 class="mb-2">Support Request #{{ request_id }}</h1>
             <p class="text-muted mb-0">
                 Details for this heatwave support request.
             </p>
@@ -43,26 +44,28 @@
 
     {% elif support_request %}
 
-        <div class="row g-4">
+        <div class="row g-4 hs-detail-columns">
             <div class="col-12 col-xl-6">
-                <section class="card shadow-sm" aria-labelledby="confirmed-request-heading">
+                <section class="card hs-detail-panel hs-confirmed-panel" aria-labelledby="confirmed-request-heading">
                     <div class="card-body">
-                        <h2 id="confirmed-request-heading" class="h5 mb-3">Confirmed request</h2>
-                        <dl class="row mb-0 text-break">
+                        <div class="hs-detail-kicker">STAFF RECORD</div>
+                        <h2 id="confirmed-request-heading" class="h5 mb-2">Confirmed request</h2>
+                        <p class="hs-detail-intro">The current recorded values. AI suggestions do not change these automatically.</p>
+                        <dl class="row mb-0 text-break hs-confirmed-fields">
                             <dt class="col-sm-3">Request Reference</dt>
                             <dd class="col-sm-9">{{ support_request.reference }}</dd>
 
                             <dt class="col-sm-3">Category</dt>
-                            <dd class="col-sm-9">{{ support_request.category }}</dd>
+                            <dd class="col-sm-9">{% if support_request.category == 'cooling_space' %}Cooling space{% elif support_request.category == 'welfare_visit' %}Welfare visit{% elif support_request.category == 'practical_assistance' %}Practical assistance{% else %}{{ support_request.category|default:"Not provided" }}{% endif %}</dd>
 
                             <dt class="col-sm-3">Area</dt>
                             <dd class="col-sm-9">{{ support_request.area_name|default:"Not provided" }}</dd>
 
                             <dt class="col-sm-3">Priority</dt>
-                            <dd class="col-sm-9">{{ support_request.operational_priority|default:"Not provided" }}</dd>
+                            <dd class="col-sm-9"><span class="hs-detail-badge hs-detail-priority-{{ support_request.operational_priority }}">{% if support_request.operational_priority == 'urgent' %}Urgent{% elif support_request.operational_priority == 'high' %}High{% elif support_request.operational_priority == 'normal' %}Normal{% elif support_request.operational_priority == 'low' %}Low{% else %}{{ support_request.operational_priority|default:"Not provided" }}{% endif %}</span></dd>
 
                             <dt class="col-sm-3">Status</dt>
-                            <dd class="col-sm-9">{{ support_request.status }}</dd>
+                            <dd class="col-sm-9"><span class="hs-detail-badge hs-detail-status-{{ support_request.status }}">{% if support_request.status == 'pending' %}Pending{% elif support_request.status == 'in_progress' %}In progress{% elif support_request.status == 'completed' %}Completed{% elif support_request.status == 'rejected' %}Rejected{% else %}{{ support_request.status|default:"Not provided" }}{% endif %}</span></dd>
 
                             <dt class="col-sm-3">Date created</dt>
                             <dd class="col-sm-9">
@@ -82,8 +85,8 @@
                                 {% endif %}
                             </dd>
 
-                            <dt class="col-sm-3">Description</dt>
-                            <dd class="col-sm-9">{{ support_request.description }}</dd>
+                            <dt class="col-12 hs-description-label">Description</dt>
+                            <dd class="col-12 hs-description">{{ support_request.description }}</dd>
                         </dl>
                         <a href="{% url 'request_edit' request_id %}" class="btn btn-outline-primary mt-3">Edit request manually</a>
                     </div>

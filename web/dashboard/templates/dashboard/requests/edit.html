@@ -5,10 +5,11 @@
 {% endblock %}
 
 {% block content %}
-  <div class="container mt-4 mb-5">
+  <div class="container-fluid hs-final-page hs-form-page">
     <!-- Page heading -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
       <div>
+        <p class="hs-eyebrow">CASE MANAGEMENT</p>
         <h1 class="h3 mb-1">Edit Support Request</h1>
         <p class="text-muted mb-0">Update the details of an existing support request.</p>
       </div>
@@ -38,9 +39,9 @@
 
             <!-- Resident -->
             <div class="mb-3">
-              <label class="form-label">Resident</label>
+              <label for="resident_display" class="form-label">Resident</label>
 
-              <input type="text" class="form-control" value="{{ support_request.resident_name }}" disabled />
+              <input type="text" id="resident_display" class="form-control" value="{{ support_request.resident_name }}" disabled />
             </div>
 
             <!-- Description -->
@@ -86,7 +87,8 @@
               </select>
             </div>
 
-            <!-- Priority -->
+            <div class="hs-field-pair">
+        <!-- Priority -->
             <div class="mb-3">
               <label for="operational_priority" class="form-label">Priority</label>
 
@@ -116,7 +118,8 @@
               </select>
             </div>
 
-            <!-- Buttons -->
+            </div>
+        <!-- Buttons -->
             <div class="d-flex flex-wrap gap-2">
               <button type="submit" class="btn btn-primary">Save Changes</button>
 

@@ -1,157 +1,112 @@
 {% extends 'base.html' %}
-
-{% block title %}
-Dashboard | HeatShield
-{% endblock %}
-
+{% block title %}Dashboard | HeatShield{% endblock %}
 {% block content %}
-<div class="container-fluid px-3 px-md-5 py-4">
-  <!-- Welcome section -->
-  <div class="rounded-4 bg-dark text-white p-4 p-md-5 mb-4 shadow-sm">
-    <div class="row align-items-center">
-      <div class="col-lg-8">
-        <span class="badge bg-danger mb-3">STAFF DASHBOARD</span>
+<div class="hs-home container-fluid">
+  <div class="hs-page-heading">
+    <p class="hs-eyebrow">STAFF DASHBOARD</p>
+    <h1>Welcome to HeatShield</h1>
+    <p>Coordinate heatwave support requests, monitor progress and help protect vulnerable residents.</p>
+  </div>
 
-        <h1 class="display-6 fw-bold mb-2">Welcome to HeatShield</h1>
+  <section class="hs-hero mb-4" aria-label="Staff role and support requests">
+    <div>
+      <p class="hs-hero-kicker">Heatwave response</p>
+      <h2>Support your community</h2>
+      <p class="mb-0">Your role: <span class="fw-semibold">{{ role|default:'No role assigned' }}</span></p>
+      {% if not role %}
+      <p class="mt-2 mb-0">You have no role yet. Please contact an administrator to have a role assigned.</p>
+      {% endif %}
+    </div>
+    <a href="{% url 'request_dashboard' %}" class="btn hs-primary-btn">
+      View support requests <span aria-hidden="true">&rarr;</span>
+    </a>
+  </section>
 
-        <p class="text-white-50 mb-3">Coordinate heatwave support requests, monitor progress and help protect vulnerable
-          residents.</p>
-
-        <p class="mb-0">
-          <span class="text-white-50">Your role:</span>
-          <span class="badge bg-secondary ms-1">{{ role|default:'No role assigned' }}</span>
-        </p>
-
-        {% if not role %}
-        <p class="text-white-50 mt-2 mb-0">
-          You have no role yet. Please contact an administrator
-          to have a role assigned.
-        </p>
-        {% endif %}
+  <section class="mb-4" aria-labelledby="overview-heading">
+    <div class="hs-section-heading">
+      <div>
+        <h2 id="overview-heading">Support request overview</h2>
+        <p>Current status of recorded support requests.</p>
       </div>
+      <a href="{% url 'request_dashboard' %}" class="btn btn-outline-secondary btn-sm">View all requests</a>
+    </div>
+    {% if counts %}
+    <div class="row g-3">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="hs-stat hs-stat-outstanding h-100">
+          <p class="hs-stat-top">OUTSTANDING</p>
+          <h2 class="hs-stat-value">{{ counts.outstanding }}</h2>
+          <span class="hs-stat-icon" aria-hidden="true">!</span>
+          <p>Requests requiring attention</p>
+          <span class="hs-status">Active</span>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="hs-stat hs-stat-completed h-100">
+          <p class="hs-stat-top">COMPLETED</p>
+          <h2 class="hs-stat-value">{{ counts.completed }}</h2>
+          <span class="hs-stat-icon" aria-hidden="true">&#10003;</span>
+          <p>Successfully completed requests</p>
+          <span class="hs-status">Done</span>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="hs-stat hs-stat-rejected h-100">
+          <p class="hs-stat-top">REJECTED</p>
+          <h2 class="hs-stat-value">{{ counts.rejected }}</h2>
+          <span class="hs-stat-icon" aria-hidden="true">&times;</span>
+          <p>Requests that were rejected</p>
+          <span class="hs-status">Rejected</span>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="hs-stat hs-stat-total h-100">
+          <p class="hs-stat-top">TOTAL REQUESTS</p>
+          <h2 class="hs-stat-value">{{ counts.total }}</h2>
+          <span class="hs-stat-icon" aria-hidden="true">#</span>
+          <p>All recorded support requests</p>
+          <span class="hs-status">All</span>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" role="alert">
+      <h3 class="h6 fw-bold">Statistics unavailable</h3>
+      <p class="mb-0">The request counts can't be loaded right now. Check that the Flask API is running, then refresh the page.</p>
+    </div>
+    {% endif %}
+  </section>
 
-      <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
-        <a href="{% url 'request_dashboard' %}" class="btn btn-danger btn-lg">
-          View support requests
-          <span aria-hidden="true">&rarr;</span>
+  <section aria-labelledby="actions-heading">
+    <div class="hs-section-heading">
+      <div><h2 id="actions-heading">Quick actions</h2><p>Access your operational tools.</p></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <a href="{% url 'request_dashboard' %}" class="hs-action h-100">
+          <span class="hs-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg></span>
+          <div><h3>Manage support requests</h3><p>Search requests, review their details and track their current status.</p><span class="hs-action-link">Open requests &rarr;</span></div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6">
+        <a href="{% url 'cooling_centre_dashboard' %}" class="hs-action h-100">
+          <span class="hs-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg></span>
+          <div><h3>Cooling centres</h3><p>View cooling-centre status, capacity and available places.</p><span class="hs-action-link">Open cooling centres &rarr;</span></div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6">
+        <a href="{% url 'booking_create' %}" class="hs-action h-100">
+          <span class="hs-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg></span>
+          <div><h3>Make a Booking</h3><p>Arrange a cooling-centre place for an eligible support request.</p><span class="hs-action-link">Create a booking &rarr;</span></div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6">
+        <a href="{% url 'reports' %}" class="hs-action h-100">
+          <span class="hs-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4M12 16V7M17 16V4"/></svg></span>
+          <div><h3>Reports</h3><p>Review demand, cooling-centre occupancy and request waiting times.</p><span class="hs-action-link">Open reports &rarr;</span></div>
         </a>
       </div>
     </div>
-  </div>
-
-  <!-- Statistics heading -->
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
-    <div>
-      <h2 class="h4 fw-bold mb-1">Support request overview</h2>
-      <p class="text-muted mb-0">Current status of recorded support requests.</p>
-    </div>
-
-    <a href="{% url 'request_dashboard' %}" class="btn btn-outline-secondary btn-sm">View all requests</a>
-  </div>
-
-  <!-- Statistics cards -->
-  {% if counts %}
-  <div class="row g-3 mb-4">
-    <div class="col-12 col-sm-6 col-xl-3">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-4">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <p class="text-muted small fw-semibold mb-2">OUTSTANDING</p>
-              <h2 class="display-5 fw-bold mb-0">{{ counts.outstanding }}</h2>
-            </div>
-            <span class="badge bg-warning-subtle text-warning-emphasis p-2">Active</span>
-          </div>
-          <p class="text-muted small mt-3 mb-0">Requests requiring attention</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-4">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <p class="text-muted small fw-semibold mb-2">COMPLETED</p>
-              <h2 class="display-5 fw-bold text-success mb-0">{{ counts.completed }}</h2>
-            </div>
-            <span class="badge bg-success-subtle text-success p-2">Done</span>
-          </div>
-          <p class="text-muted small mt-3 mb-0">Successfully completed requests</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-4">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <p class="text-muted small fw-semibold mb-2">REJECTED</p>
-              <h2 class="display-5 fw-bold text-danger mb-0">{{ counts.rejected }}</h2>
-            </div>
-            <span class="badge bg-danger-subtle text-danger p-2">Rejected</span>
-          </div>
-          <p class="text-muted small mt-3 mb-0">Requests that were rejected</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-4">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <p class="text-muted small fw-semibold mb-2">TOTAL REQUESTS</p>
-              <h2 class="display-5 fw-bold mb-0">{{ counts.total }}</h2>
-            </div>
-            <span class="badge bg-primary-subtle text-primary p-2">All</span>
-          </div>
-          <p class="text-muted small mt-3 mb-0">All recorded support requests</p>
-        </div>
-      </div>
-    </div>
-  </div>
-  {% else %}
-  <div class="alert alert-warning border-0 shadow-sm" role="alert">
-    <h3 class="h6 fw-bold">Statistics unavailable</h3>
-    <p class="mb-0">The request counts can't be loaded right now. Check that the Flask API is running, then refresh the
-      page.</p>
-  </div>
-  {% endif %}
-
-  <!-- Quick actions -->
-  <h2 class="h4 fw-bold mb-3">Quick actions</h2>
-
-  <div class="row g-3">
-    <div class="col-12 col-md-6">
-      <a href="{% url 'request_dashboard' %}" class="card border-0 shadow-sm h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <h3 class="h5 text-dark fw-bold">Manage support requests</h3>
-          <p class="text-muted mb-3">Search requests, review their details and track their current status.</p>
-          <span class="text-primary fw-semibold">Open requests &rarr;</span>
-        </div>
-      </a>
-    </div>
-
-    <div class="col-12 col-md-6">
-      <a href="{% url 'cooling_centre_dashboard' %}" class="card border-0 shadow-sm h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <h3 class="h5 text-dark fw-bold">Cooling centres</h3>
-          <p class="text-muted mb-3">View cooling-centre status, capacity and available places.</p>
-          <span class="text-primary fw-semibold">Open cooling centres &rarr;</span>
-        </div>
-      </a>
-    </div>
-    <div class="col-12 col-md-6">
-      <a href="{% url 'reports' %}" class="card border-0 shadow-sm h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <h3 class="h5 text-dark fw-bold">Reports</h3>
-          <p class="text-muted mb-3">Review demand, cooling-centre occupancy and request waiting times.</p>
-          <span class="text-primary fw-semibold">Open reports &rarr;</span>
-        </div>
-      </a>
-    </div>
-  </div>
+  </section>
 </div>
 {% endblock %}
