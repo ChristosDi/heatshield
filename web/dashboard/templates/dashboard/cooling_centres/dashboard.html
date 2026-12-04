@@ -25,7 +25,7 @@
           </div>
           <div>
             <h3 class="h5 mb-1">{{ centre.name }}</h3>
-            <p class="text-muted small mb-0">{{ centre.area_name|default:'Not assigned' }} · {{ centre.location }}</p>
+            <p class="text-muted small mb-0">{% if centre.area_name %}{{ centre.area_name }}{% if centre.location and centre.location|lower != centre.area_name|lower %} · {{ centre.location }}{% endif %}{% else %}{{ centre.location|default:'Not assigned' }}{% endif %}</p>
           </div>
           <div class="hs-capacity-block">
             {% if centre.status == 'open' %}

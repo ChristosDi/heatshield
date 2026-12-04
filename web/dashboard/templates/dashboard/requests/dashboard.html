@@ -28,7 +28,8 @@
           <h2 class="h6 mb-1">Find support requests</h2>
           <p class="small text-muted mb-0">Search or narrow the list using the filters below.</p>
         </div>
-        <form method="get">
+        <button type="button" id="hs-filter-toggle" class="btn btn-outline-secondary hs-filter-toggle" aria-controls="hs-filter-form" aria-expanded="true" hidden>Hide filters</button>
+        <form method="get" id="hs-filter-form" data-active-filters="{% if request.GET.search or request.GET.category or request.GET.status or request.GET.priority or request.GET.area_id %}true{% else %}false{% endif %}">
           <div class="row g-3 hs-filter-grid">
             <!-- Search -->
             <div class="col-12 col-md-6 hs-filter-search">
@@ -218,4 +219,29 @@
     </div>
 
   </div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    (() => {
+      const toggle = document.getElementById('hs-filter-toggle');
+      const form = document.getElementById('hs-filter-form');
+      if (!toggle || !form || !window.matchMedia) return;
+      const mobile = window.matchMedia('(max-width: 767.98px)');
+      let expanded = form.dataset.activeFilters === 'true';
+      const sync = () => {
+        toggle.hidden = !mobile.matches;
+        form.hidden = mobile.matches && !expanded;
+        toggle.setAttribute('aria-expanded', String(!form.hidden));
+        toggle.textContent = form.hidden ? 'Show filters' : 'Hide filters';
+      };
+      toggle.addEventListener('click', () => {
+        expanded = !expanded;
+        sync();
+      });
+      mobile.addEventListener('change', sync);
+      sync();
+    })();
+  </script>
 {% endblock %}

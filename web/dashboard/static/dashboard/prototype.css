@@ -277,3 +277,15 @@
   .hs-centre-detail .card-body dd .form-select { font-size: .82rem; }
   .hs-login-page { min-height: auto; }
 }
+
+/* Phase 8: mobile filter disclosure and larger touch targets. */
+.hs-filter-toggle[hidden], #hs-filter-form[hidden] { display: none !important; }
+@media (max-width: 767.98px) {
+  .hs-filter-heading { margin-bottom: 12px; }
+  .hs-filter-toggle { width: 100%; min-height: 44px; }
+  .hs-filter-toggle:not([hidden]) + #hs-filter-form:not([hidden]) { margin-top: 16px; }
+  .hs-requests .form-control, .hs-requests .form-select,
+  .hs-requests .btn, .hs-detail-page .btn, .hs-detail-page .form-select,
+  .hs-menu, .hs-account .btn { min-height: 44px; }
+  .hs-menu { min-width: 44px; }
+}

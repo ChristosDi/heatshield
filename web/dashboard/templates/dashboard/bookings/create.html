@@ -63,7 +63,7 @@ Make a Booking | HeatShield
                             {% for item in available_requests %}
                                 <option value="{{ item.id }}">
                                     {{ item.reference|default:item.id }}
-                                    — {{ item.status|title }}
+                                    — {% if item.status == 'in_progress' %}In Progress{% else %}{{ item.status|title }}{% endif %}
                                 </option>
                             {% endfor %}
                         </select>
