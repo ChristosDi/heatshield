@@ -3,6 +3,7 @@
 Run from the project folder (the one with .env), with the virtual environment active:
     python evaluation/run_evaluation.py                 # once per case, with the AI chosen by AI_MODE
     python evaluation/run_evaluation.py --runs 3        # each case 3 times, to see how much answers vary
+    python evaluation/run_evaluation.py --cases C03,C09 --time-limit 60   # only these cases, waiting longer
 
 AI_MODE=fake gives the team's recorded answers. That run checks the cases and the rules work. It is not evidence
 of how the AI performs. AI_MODE=real sends each fictional description to the real AI service.
@@ -30,6 +31,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))  # the AI adapter lives in api/, outside the Flask app
 
+import ai_adapter.real  # noqa: E402
 from ai_adapter import AiConfigError, AiUnavailable, get_adapter  # noqa: E402
 from ai_adapter.prompt import CATEGORIES, PRIORITIES  # noqa: E402
 
@@ -56,8 +58,23 @@ def main():
         return 1
 
     cases = json.loads(CASES_FILE.read_text(encoding="utf-8"))["cases"]
+    if options.cases:
+        wanted = [case_id.strip().upper() for case_id in options.cases.split(",")]
+        unknown = set(wanted) - {case["id"] for case in cases}
+        if unknown:
+            print(f"Unknown case(s): {', '.join(sorted(unknown))}")
+            return 1
+        cases = [case for case in cases if case["id"] in wanted]
+
+    # The app gives the AI 10 seconds. A longer limit is only for checking what the AI says when it is slow,
+    # and the results file records it, so it is never mistaken for what staff would see.
+    if options.time_limit:
+        ai_adapter.real.TIME_LIMIT = options.time_limit
+    time_limit = ai_adapter.real.TIME_LIMIT
+
     started = datetime.now()
-    print(f"AI_MODE={mode}, {len(cases)} cases x {options.runs} run(s), {pause} s between calls\n")
+    print(f"AI_MODE={mode}, {len(cases)} cases x {options.runs} run(s), {pause} s between calls, "
+          f"{time_limit} s time limit\n")
 
     runs = []
     for case in cases:
@@ -74,6 +91,8 @@ def main():
         "model": os.environ.get("AI_MODEL", "") if mode == "real" else "recorded answers (fixtures/responses.json)",
         "code_version": code_version(),
         "runs_per_case": options.runs,
+        "cases": "all" if not options.cases else ", ".join(case["id"] for case in cases),
+        "time_limit": time_limit,
         "runs": runs,
     }
     RESULTS_FOLDER.mkdir(exist_ok=True)
@@ -93,6 +112,9 @@ def read_options():
     parser.add_argument("--runs", type=int, default=1, help="how many times to send each case (default 1)")
     parser.add_argument("--pause", type=float, default=None,
                         help=f"seconds between calls (default {REAL_PAUSE} for the real AI, 0 for the fake one)")
+    parser.add_argument("--cases", default="", help="only these cases, for example C03,C09,C10 (default all)")
+    parser.add_argument("--time-limit", type=int, default=None,
+                        help="seconds to wait for each answer from the real AI (default: the app's 10)")
     return parser.parse_args()
 
 
@@ -242,6 +264,9 @@ def markdown_report(report, cases):
         f"- **Model:** {report['model']}",
         f"- **Code version:** {report['code_version']}",
         f"- **Runs per case:** {report['runs_per_case']}",
+        f"- **Cases:** {report['cases']}",
+        f"- **Time limit per answer:** {report['time_limit']} s"
+        + (" (the same as the app)" if report["time_limit"] == 10 else " (the app uses 10 s, so staff would not see the slower answers)"),
         "- **Rules:** set in `evaluation/cases.json` before this run",
         "",
         "## Totals",
