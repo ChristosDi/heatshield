@@ -165,6 +165,12 @@ def test_it_waits_ten_seconds_at_most(real_ai, service):
     assert service.timeout == 10
 
 
+def test_the_instructions_say_the_priority_is_operational_and_never_clinical():
+    """Staff decide how soon to act. The AI must not present the priority as a judgement about someone's health."""
+    assert "The suggested priority is operational" in SYSTEM_PROMPT
+    assert "never a clinical assessment" in SYSTEM_PROMPT
+
+
 # --- Instructions hidden in a description (prompt injection, OWASP LLM01) ---
 
 def test_the_instructions_say_the_description_is_from_the_public_and_its_instructions_are_ignored():
