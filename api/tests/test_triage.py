@@ -10,7 +10,7 @@ What is tested:
 - A suggestion can be decided only once.
 
 How the tests work:
-- The fake AI is used (AI_MODE is not set), so nothing is sent anywhere.
+- The fake AI is always used, whatever AI_MODE says in your own .env, so nothing is sent anywhere.
 - StubAdapter stands in for the AI when a test needs a broken or unusual answer.
 - All descriptions are fictional.
 
@@ -68,6 +68,16 @@ def use_ai(monkeypatch):
         monkeypatch.setattr(service, "get_adapter", lambda: adapter)
         return adapter
     return use
+
+
+@pytest.fixture(autouse=True)
+def fake_ai(monkeypatch):
+    """Every test here uses the fake AI, whatever AI_MODE says in your own .env.
+
+    app/config.py loads .env when the app is imported, so AI_MODE=real there would
+    otherwise send these fictional descriptions to the real AI service.
+    """
+    monkeypatch.setenv("AI_MODE", "fake")
 
 
 @pytest.fixture
