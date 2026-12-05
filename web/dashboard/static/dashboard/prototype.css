@@ -31,7 +31,33 @@
 .hs-brand { display: flex; align-items: center; gap: 11px; color: #fff; font-size: 1.2rem; font-weight: 750; text-decoration: none; line-height: 1.2; }
 .hs-brand:hover { color: #fff; }
 .hs-brand small { display: block; color: #aebbd0; font-size: .69rem; font-weight: 400; margin-top: 4px; }
-.hs-brand-mark { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; color: #fff; background: var(--hs-red); font-size: .95rem; font-weight: 800; }
+.hs-brand-mark {
+  display: block;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+.hs-brand-logo {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  max-height: 48px;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 575.98px) {
+  .hs-brand-logo {
+    width: 140px;
+    max-height: 40px;
+  }
+}
+
 .hs-brand-light, .hs-brand-light:hover { color: var(--hs-ink); }
 .hs-nav { display: flex; flex-direction: column; gap: 5px; margin-top: 42px; }
 .hs-nav-heading { margin: 0 12px 10px; color: #aebbd0; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
@@ -401,4 +427,28 @@
   box-shadow: 0 1px 3px #0f172a15;
   padding: 4px 8px;
   pointer-events: none;
+}
+
+/* HeatShield login branding */
+.hs-login-logo {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto 16px;
+}
+
+@media (max-width: 575.98px) {
+  .hs-login-logo {
+    width: 200px;
+  }
+}
+
+/* Remove the empty authenticated top bar on desktop.
+   Retain it on mobile for the navigation toggle. */
+@media (min-width: 992px) {
+  .hs-topbar-authenticated {
+    display: none !important;
+  }
 }
