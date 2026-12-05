@@ -223,24 +223,9 @@ The tested prototype is preserved using the annotated Git tag `ui-prototype-v1.0
 
 Subsequent documentation updates are maintained on the prototype branch without changing the tagged version.
 
+
 ## Application Screenshots
 
-Portfolio screenshots are planned for the following interfaces. Image availability has not yet been verified. The expected files are listed below; the embedded image references are commented out until the corresponding files have been saved.
-
-| Interface | Expected filename |
-|---|---|
-| Operational dashboard | `dashboard.png` |
-| Support request management | `support-requests.png` |
-| Support request details | `request-details.png` |
-| Cooling-centre management | `cooling-centres.png` |
-| Booking creation | `booking-creation.png` |
-| Reporting interface | `reports.png` |
-| Geographical overview | `geographical-overview.png` |
-| Mobile responsive interface | `mobile-dashboard.png` |
-
-Screenshots should use demonstration data only, without personal information, credentials or authentication tokens.
-
-<!-- Remove the comment markers once the corresponding images are available.
 ### Operational Dashboard
 
 ![Operational Dashboard](docs/prototype/screenshots/dashboard.png)
@@ -272,7 +257,7 @@ Screenshots should use demonstration data only, without personal information, cr
 ### Mobile Responsive Interface
 
 ![Mobile Dashboard](docs/prototype/screenshots/mobile-dashboard.png)
--->
+
 
 ## Software Engineering Practices
 
