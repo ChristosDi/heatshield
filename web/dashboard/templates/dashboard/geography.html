@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Geographical Overview | HeatShield{% endblock %}
+{% block extra_head %}
+{% if has_map %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">{% endif %}
+{% endblock %}
+{% block content %}
+<div class="container-fluid hs-final-page hs-geography">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div><p class="hs-eyebrow mb-2">Geographical intelligence</p><h1 class="hs-page-title mb-1">Geographical Overview</h1><p class="text-secondary mb-0">Compare support demand and cooling-centre availability by area.</p></div>
+    <a class="btn btn-outline-secondary" href="{% url 'geography' %}{% if selected %}?area_id={{ selected }}{% endif %}">Refresh overview</a>
+  </div>
+  <div class="alert alert-info" role="note"><strong>Demonstration map.</strong> Positions are illustrative, not verified addresses or service boundaries. No individual resident locations are shown. Do not use for navigation or emergency dispatch.</div>
+  {% if filter_error %}<div class="alert alert-warning" role="alert">{{ filter_error }}</div>{% endif %}
+  {% if areas_unavailable %}<div class="alert alert-warning" role="alert">Area information is currently unavailable. Area filtering and mapping are disabled; available overall figures remain below.</div>{% endif %}
+  {% if requests_unavailable %}<div class="alert alert-warning" role="alert">Support demand is currently unavailable.</div>{% endif %}
+  {% if centres_unavailable %}<div class="alert alert-warning" role="alert">Cooling-centre availability is currently unavailable.</div>{% endif %}
+  <form method="get" class="hs-analytics-card hs-geo-filter mb-4" action="{% url 'geography' %}">
+    <div><label class="form-label fw-semibold" for="geo-area">Filter by area</label><select id="geo-area" name="area_id" class="form-select" {% if areas_unavailable %}disabled{% endif %}><option value="">All areas</option>{% for id, label in area_choices %}<option value="{{ id }}" {% if id == selected %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button type="submit" class="btn btn-primary" {% if areas_unavailable %}disabled{% endif %}>Apply filter</button><a class="btn btn-outline-secondary" href="{% url 'geography' %}">Clear filter</a>
+  </form>
+  <div class="hs-geo-metrics mb-4">
+    <section class="hs-analytics-card"><h2>Outstanding requests</h2><div class="hs-geo-number">{{ totals.outstanding|default_if_none:'Unavailable' }}</div><p class="hs-analytics-note mb-0">Pending and in progress</p></section>
+    <section class="hs-analytics-card"><h2>Urgent outstanding</h2><div class="hs-geo-number hs-geo-urgent">{{ totals.urgent|default_if_none:'Unavailable' }}</div><p class="hs-analytics-note mb-0">Open urgent requests</p></section>
+    <section class="hs-analytics-card"><h2>Open cooling centres</h2><div class="hs-geo-number">{{ totals.open_centres|default_if_none:'Unavailable' }}</div><p class="hs-analytics-note mb-0">In selected area(s)</p></section>
+    <section class="hs-analytics-card"><h2>Available places</h2><div class="hs-geo-number hs-geo-available">{{ totals.available|default_if_none:'Unavailable' }}</div><p class="hs-analytics-note mb-0">Open centres only; reported free places, minimum zero per centre</p></section>
+  </div>
+  <section class="hs-analytics-card mb-4" aria-labelledby="geo-map-title">
+    <h2 id="geo-map-title" class="h5">Support demand and cooling network</h2>
+    <p class="hs-analytics-note">Select a marker or demand circle to view details. Larger circles represent more outstanding requests; dashed grey circles mean demand is unavailable. Figures update on page load.</p>
+    {% if has_map %}
+      <p id="geo-map-status" class="hs-analytics-note" role="status">Interactive map loading. The area and centre lists below remain available without the map.</p>
+      <div id="hs-geo-map" aria-label="Illustrative map of support demand and cooling centres" hidden></div>
+      <div class="hs-geo-legend mt-3" aria-label="Map legend">
+        <span><i class="hs-geo-dot hs-geo-demand"></i>Outstanding demand</span><span><i class="hs-geo-dot hs-geo-open"></i>Open</span><span><i class="hs-geo-dot hs-geo-near"></i>Approaching capacity</span><span><i class="hs-geo-dot hs-geo-full"></i>Full / no capacity</span><span><i class="hs-geo-dot hs-geo-closed"></i>Closed</span>
+      </div>
+      <noscript><p>JavaScript is disabled. Use the lists below.</p></noscript>
+    {% else %}<p class="mb-0 text-secondary">No demonstration coordinates are available for this selection. Use the lists below.</p>{% endif %}
+    <p class="hs-analytics-note mt-3 mb-0">Capacity warning at {{ warning_percent }}% occupancy. Unmapped areas and centres are retained in the lists.</p>
+  </section>
+  <section class="mb-4" aria-labelledby="geo-areas-title">
+    <h2 id="geo-areas-title" class="h5 fw-bold">Demand by area</h2>
+    <p class="hs-analytics-note">Compare workload with reported available places. These figures are not a calculation of unmet cooling-space demand.</p>
+    <div class="hs-geo-list">
+      {% for area in area_rows %}<article class="hs-analytics-card">
+        <h3>{{ area.name }}</h3><p class="hs-analytics-note">{% if area.point %}Illustrative map location{% else %}Not mapped{% endif %}</p>
+        <dl class="hs-geo-fields"><div><dt>All requests</dt><dd>{{ area.total|default_if_none:'Unavailable' }}</dd></div><div><dt>Outstanding</dt><dd>{{ area.outstanding|default_if_none:'Unavailable' }}</dd></div><div><dt>Urgent outstanding</dt><dd>{{ area.urgent|default_if_none:'Unavailable' }}</dd></div><div><dt>Open centres</dt><dd>{{ area.open_centres|default_if_none:'Unavailable' }}</dd></div><div><dt>Available places</dt><dd>{{ area.available|default_if_none:'Unavailable' }}</dd></div></dl>
+        {% if area.url %}<a class="hs-analytics-link" href="{{ area.url }}">View requests in {{ area.name }} →</a>{% endif %}
+      </article>{% empty %}<p class="text-secondary">{% if areas_unavailable %}Area breakdown unavailable.{% else %}No areas to display.{% endif %}</p>{% endfor %}
+    </div>
+  </section>
+  <section aria-labelledby="geo-centres-title" class="mb-4"><h2 id="geo-centres-title" class="h5 fw-bold">Cooling-centre network</h2>
+    <div class="hs-geo-list">
+      {% for centre in centre_rows %}<article class="hs-analytics-card"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><h3>{{ centre.name }}</h3><span class="hs-geo-status hs-geo-{{ centre.colour }}">{{ centre.label }}</span></div>
+        <p class="hs-analytics-note">{{ centre.area_name }} · {% if centre.point %}Illustrative marker{% else %}Not mapped{% endif %}</p>
+        <dl class="hs-geo-fields"><div><dt>Total capacity</dt><dd>{{ centre.capacity }}</dd></div><div><dt>Reported free places</dt><dd>{{ centre.free_places }}</dd></div><div><dt>Available places</dt><dd>{{ centre.bookable }}</dd></div></dl>
+        {% if centre.status == 'closed' %}<p class="hs-analytics-note mb-0">Not accepting bookings.</p>{% endif %}
+        <a class="hs-analytics-link" href="{{ centre.url }}">View centre details →</a>
+      </article>{% empty %}<p class="text-secondary">{% if centres_unavailable %}Centre information unavailable.{% else %}No cooling centres in this selection.{% endif %}</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% if has_map %}{{ map_data|json_script:'hs-geo-data' }}{% endif %}
+{% endblock %}
+{% block extra_js %}
+{% if has_map %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<script src="{% static 'dashboard/geography.js' %}" defer></script>{% endif %}
+{% endblock %}

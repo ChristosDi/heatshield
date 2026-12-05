@@ -1,11 +1,11 @@
-
 from django.urls import path
 
-from . import reporting, views
+from . import geography, reporting, views
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("reports/", reporting.reports, name="reports"),
+    path("geography/", geography.overview, name="geography"),
 
     path(
     "bookings/create/",
